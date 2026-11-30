@@ -126,7 +126,6 @@ class KeyCounterService : Service() {
         if (home != userVol) am.setStreamVolume(st, home, 0)
         receiver = object : android.content.BroadcastReceiver() {
             override fun onReceive(c: Context, i: Intent) {
-                android.util.Log.i("SubhaKeys", "vol change stream=${i.getIntExtra("android.media.EXTRA_VOLUME_STREAM_TYPE", -1)} v=${am.getStreamVolume(st)}")
                 if (i.getIntExtra("android.media.EXTRA_VOLUME_STREAM_TYPE", -1) != st) return
                 val v = am.getStreamVolume(st)
                 if (v == home) return                    // إرجاعنا نحن للمستوى
