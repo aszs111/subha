@@ -60,14 +60,14 @@ adb shell dumpsys media_session | grep -iE "subha|Volume|active=|priority|Media 
 # التطبيق في الخلفية والشاشة مضاءة
 adb shell input keyevent 3; sleep 2
 for i in 1 2; do adb shell input keyevent 24; sleep 0.6; done
-adb logcat -d -s SubhaKeys | tail -5
+adb shell dumpsys audio | grep -A2 "STREAM_MUSIC" | head -4
 adb shell am start -n $PKG/.MainActivity; sleep 2; shot 12b_after_bg_keys
 # إطفاء الشاشة ثم ضغط زر رفع الصوت ٣ مرات وخفضه مرتين
 adb shell input keyevent 26; sleep 2
 adb shell dumpsys power | grep -i "mWakefulness=" | head -1
 for i in 1 2 3; do adb shell input keyevent 24; sleep 0.6; done
 for i in 1 2; do adb shell input keyevent 25; sleep 0.6; done
-adb logcat -d -s SubhaKeys | tail -5
+adb shell dumpsys audio | grep -A2 "STREAM_MUSIC" | head -4
 sleep 1; adb shell input keyevent 224; sleep 1; adb shell wm dismiss-keyguard; sleep 2
 shot 13_after_screen_off_keys
 adb shell dumpsys notification --noredact | grep -A3 "com.adel.subha" | grep -iE "android.title|android.text" | head -4

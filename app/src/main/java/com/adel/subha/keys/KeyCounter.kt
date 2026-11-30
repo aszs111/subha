@@ -8,9 +8,6 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
-import android.media.VolumeProvider
-import android.media.session.MediaSession
-import android.media.session.PlaybackState
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -63,13 +60,16 @@ object VolumeKeys {
 }
 
 /**
- * خدمة أمامية تجعل التطبيق «هدف» زرَّي الصوت عبر جلسة وسائط بتحكم صوت عن بُعد،
- * فيصل الضغط إليها ولو كانت الشاشة مطفأة، دون أن يتغير مستوى صوت الجوال.
+ * خدمة أمامية تشغّل صوتًا صامتًا، فيوجّه النظام زرَّي الصوت إلى صوت الوسائط ولو كانت الشاشة مطفأة؛
+ * تلتقط الخدمة كل تغيير فتعدّه وتعيد المستوى كما كان.
  */
 class KeyCounterService : Service() {
     private lateinit var state: AppState
     private lateinit var fb: Feedback
-    private var session: MediaSession? = null
+    private lateinit var am: android.media.AudioManager
+    private var receiver: android.content.BroadcastReceiver? = null
+    private var userVol = 0
+    private var home = 0
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var last = 0L
     @Volatile private var silentOn = true
@@ -117,26 +117,27 @@ class KeyCounterService : Service() {
         if (Build.VERSION.SDK_INT >= 29) startForeground(ID, build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
         else startForeground(ID, build())
 
-        val vp = object : VolumeProvider(VOLUME_CONTROL_RELATIVE, 50, 25) {
-            override fun onAdjustVolume(direction: Int) {
-                android.util.Log.i("SubhaKeys", "adjust dir=$direction")
-                if (direction == 0) return
+        // كل ضغطة على زر الصوت تغيّر مستوى صوت الوسائط (لأن الصوت الصامت يعمل): نعدّها ثم نعيد المستوى
+        am = getSystemService(android.media.AudioManager::class.java)
+        val st = android.media.AudioManager.STREAM_MUSIC
+        val max = am.getStreamMaxVolume(st)
+        userVol = am.getStreamVolume(st)
+        home = userVol.coerceIn(1, max - 1)
+        if (home != userVol) am.setStreamVolume(st, home, 0)
+        receiver = object : android.content.BroadcastReceiver() {
+            override fun onReceive(c: Context, i: Intent) {
+                if (i.getIntExtra("android.media.EXTRA_VOLUME_STREAM_TYPE", -1) != st) return
+                val v = am.getStreamVolume(st)
+                if (v == home) return                    // إرجاعنا نحن للمستوى
                 val now = SystemClock.uptimeMillis()
-                if (now - last < 160) return            // تجاهل التكرار عند إبقاء الزر مضغوطًا
+                am.setStreamVolume(st, home, 0)
+                if (now - last < 160) return
                 last = now
-                Handler(Looper.getMainLooper()).post { VolumeKeys.countHeadless(state, fb) }
+                VolumeKeys.countHeadless(state, fb)
             }
         }
-        session = MediaSession(this, "subha-keys").apply {
-            setPlaybackToRemote(vp)
-            setPlaybackState(
-                PlaybackState.Builder()
-                    .setState(PlaybackState.STATE_PLAYING, 0, 1f)
-                    .setActions(PlaybackState.ACTION_PLAY_PAUSE)
-                    .build()
-            )
-            isActive = true
-        }
+        val f = android.content.IntentFilter("android.media.VOLUME_CHANGED_ACTION")
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(receiver, f, Context.RECEIVER_EXPORTED) else registerReceiver(receiver, f)
         startSilence()
         // تحديث الإشعار مع كل تغيّر في العدد أو الذكر
         scope.launch {
@@ -174,7 +175,9 @@ class KeyCounterService : Service() {
     override fun onDestroy() {
         silentOn = false
         scope.cancel()
-        session?.run { isActive = false; release() }
+        receiver?.let { runCatching { unregisterReceiver(it) } }
+        if (::am.isInitialized && am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) == home)
+            am.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, userVol, 0)
         fb.release()
         super.onDestroy()
     }
