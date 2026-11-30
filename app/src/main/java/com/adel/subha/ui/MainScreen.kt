@@ -5,6 +5,8 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material.icons.filled.VolumeOff
 import androidx.compose.material.icons.filled.MicNone
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableFloatStateOf
@@ -279,6 +281,30 @@ fun MainScreen(state: AppState, fb: Feedback, onAdhkar: () -> Unit, onBeads: () 
 
         // أزرار صغيرة في الزاوية اليسرى العليا
         Row(Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.safeDrawing).padding(4.dp)) {
+            // زر تشغيل العدّ بزرَّي الصوت وإيقافه مباشرة
+            val kctx = LocalContext.current
+            val askN = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { _ ->
+                state.changeVolumeKeys(true); com.adel.subha.keys.VolumeKeys.start(kctx)
+                scope.launch { snackbar.currentSnackbarData?.dismiss(); snackbar.showSnackbar("العدّ بزرَّي الصوت: مفعَّل") }
+            }
+            IconButton(onClick = {
+                if (state.volumeKeys) {
+                    state.changeVolumeKeys(false); com.adel.subha.keys.VolumeKeys.stop(kctx)
+                    scope.launch { snackbar.currentSnackbarData?.dismiss(); snackbar.showSnackbar("العدّ بزرَّي الصوت: متوقف") }
+                } else if (android.os.Build.VERSION.SDK_INT >= 33 &&
+                    ContextCompat.checkSelfPermission(kctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                ) askN.launch(Manifest.permission.POST_NOTIFICATIONS)
+                else {
+                    state.changeVolumeKeys(true); com.adel.subha.keys.VolumeKeys.start(kctx)
+                    scope.launch { snackbar.currentSnackbarData?.dismiss(); snackbar.showSnackbar("العدّ بزرَّي الصوت: مفعَّل") }
+                }
+            }, modifier = Modifier.tipTarget("keys")) {
+                Icon(
+                    if (state.volumeKeys) Icons.Default.VolumeUp else Icons.Default.VolumeOff,
+                    contentDescription = if (state.volumeKeys) "إيقاف العدّ بزرَّي الصوت" else "تشغيل العدّ بزرَّي الصوت",
+                    tint = if (state.volumeKeys) Gold else Cream.copy(alpha = 0.5f),
+                )
+            }
             IconButton(onClick = { doReset() }, modifier = Modifier.tipTarget("reset")) {
                 Icon(Icons.Default.Refresh, contentDescription = "إعادة", tint = Cream.copy(alpha = 0.5f))
             }
