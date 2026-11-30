@@ -72,6 +72,37 @@ class KeyCounterService : Service() {
     private var session: MediaSession? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var last = 0L
+    @Volatile private var silentOn = true
+    private var silent: Thread? = null
+
+    /** صوت صامت متواصل: يجعل النظام يعدّ التطبيق «يشغّل صوتًا» فيرسل إليه زرَّي الصوت والشاشة مطفأة. */
+    private fun startSilence() {
+        silent = Thread {
+            val rate = 8000
+            val buf = ShortArray(rate / 10)
+            val track = android.media.AudioTrack.Builder()
+                .setAudioAttributes(
+                    android.media.AudioAttributes.Builder()
+                        .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC).build()
+                )
+                .setAudioFormat(
+                    android.media.AudioFormat.Builder().setSampleRate(rate)
+                        .setEncoding(android.media.AudioFormat.ENCODING_PCM_16BIT)
+                        .setChannelMask(android.media.AudioFormat.CHANNEL_OUT_MONO).build()
+                )
+                .setBufferSizeInBytes(buf.size * 4)
+                .setTransferMode(android.media.AudioTrack.MODE_STREAM)
+                .build()
+            try {
+                track.play()
+                while (silentOn) track.write(buf, 0, buf.size)
+            } catch (_: Exception) {
+            } finally {
+                runCatching { track.stop() }; track.release()
+            }
+        }.apply { isDaemon = true; start() }
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -105,6 +136,7 @@ class KeyCounterService : Service() {
             )
             isActive = true
         }
+        startSilence()
         // تحديث الإشعار مع كل تغيّر في العدد أو الذكر
         scope.launch {
             snapshotFlow { state.current.let { Triple(it.id, it.count, it.target) } }
@@ -139,6 +171,7 @@ class KeyCounterService : Service() {
     }
 
     override fun onDestroy() {
+        silentOn = false
         scope.cancel()
         session?.run { isActive = false; release() }
         fb.release()
