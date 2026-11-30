@@ -2,6 +2,8 @@ package com.adel.subha
 
 import android.graphics.Color
 import android.os.Bundle
+import android.view.KeyEvent
+import com.adel.subha.keys.VolumeKeys
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
@@ -24,6 +26,20 @@ enum class Screen { MAIN, ADHKAR, BEADS, SETTINGS }
 
 class MainActivity : ComponentActivity() {
     private lateinit var feedback: Feedback
+    private lateinit var state: AppState
+
+    /** زرّا الصوت والتطبيق ظاهر على الشاشة الرئيسية: تسقط الخرزة بحركتها ولا يتغير مستوى الصوت. */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val k = event.keyCode
+        val handler = VolumeKeys.onKey
+        if (::state.isInitialized && state.volumeKeys && handler != null &&
+            (k == KeyEvent.KEYCODE_VOLUME_UP || k == KeyEvent.KEYCODE_VOLUME_DOWN)
+        ) {
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) handler()
+            return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -31,7 +47,9 @@ class MainActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
-        val state = AppState(applicationContext)
+        val state = AppState.get(this)
+        this.state = state
+        if (state.volumeKeys) VolumeKeys.start(this)
         feedback = Feedback(applicationContext) { state.volume }
         setContent { SubhaTheme(state.background) { App(state, feedback) } }
     }

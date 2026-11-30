@@ -110,6 +110,11 @@ fun MainScreen(state: AppState, fb: Feedback, onAdhkar: () -> Unit, onBeads: () 
     val edge = edgeColor(state.background)
     val controllers = remember { mutableMapOf<Long, StrandController>() }
     val tipTargets = remember { TipTargets() }
+    // زرّا الصوت أثناء ظهور الشاشة الرئيسية: إسقاط خرزة بحركتها
+    DisposableEffect(Unit) {
+        com.adel.subha.keys.VolumeKeys.onKey = { controllers[state.currentId]?.tap() }
+        onDispose { com.adel.subha.keys.VolumeKeys.onKey = null }
+    }
     val haptic = LocalHapticFeedback.current
 
     fun doReset() {

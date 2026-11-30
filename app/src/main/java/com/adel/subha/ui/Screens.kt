@@ -302,6 +302,21 @@ fun SettingsScreen(state: AppState, onBack: () -> Unit, onBeads: () -> Unit, onA
             SwitchRow("صوت فرقعة الخرز", null, state.sound, state::changeSound)
             SwitchRow("الاهتزاز مع كل خرزة", "واهتزاز أطول عند إتمام العدد", state.vibrate, state::changeVibrate)
             SwitchRow("إبقاء الشاشة مضاءة", "أثناء التسبيح في الشاشة الرئيسية", state.keepOn, state::changeKeepOn)
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            val askNotif = androidx.activity.compose.rememberLauncherForActivityResult(
+                androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+            ) { _ -> state.changeVolumeKeys(true); com.adel.subha.keys.VolumeKeys.start(ctx) }
+            SwitchRow(
+                "العدّ بزرَّي الصوت",
+                "كل ضغطة على زر رفع الصوت أو خفضه تُسقط خرزة، ولو كانت الشاشة مطفأة. يظهر إشعار بالعدد، ومنه تُوقفه.",
+                state.volumeKeys,
+            ) { on ->
+                if (!on) { state.changeVolumeKeys(false); com.adel.subha.keys.VolumeKeys.stop(ctx) }
+                else if (android.os.Build.VERSION.SDK_INT >= 33 &&
+                    androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+                ) askNotif.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                else { state.changeVolumeKeys(true); com.adel.subha.keys.VolumeKeys.start(ctx) }
+            }
             SwitchRow("تأرجح الخيط مع ميل الجوال", "يتدلى الخيط ويتأرجح كالمسبحة الحقيقية", state.sway, state::changeSway)
 
             Section("العدّ بالصوت (بصمة صوتك)")

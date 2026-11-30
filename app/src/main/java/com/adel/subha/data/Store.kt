@@ -44,7 +44,12 @@ private fun seedList() = DEFAULTS.mapIndexed { i, d -> Dhikr(i + 1L, d.text, d.t
 private fun todayEpoch(): Long = java.time.LocalDate.now().toEpochDay()
 
 /** حالة التطبيق كلها، تُحفظ في SharedPreferences عند كل تغيير. */
-class AppState(context: Context) {
+class AppState private constructor(context: Context) {
+    companion object {
+        @Volatile private var inst: AppState? = null
+        /** نسخة واحدة يتشاركها التطبيق وخدمة العدّ بأزرار الصوت. */
+        fun get(context: Context): AppState = inst ?: synchronized(this) { inst ?: AppState(context.applicationContext).also { inst = it } }
+    }
     private val prefs = context.getSharedPreferences("subha", Context.MODE_PRIVATE)
 
     val adhkar = mutableStateListOf<Dhikr>()
@@ -67,6 +72,9 @@ class AppState(context: Context) {
         if (never) { tipsOff = true; prefs.edit().putBoolean("tipsOff", true).apply() }
     }
     fun replayTips() { tipsOff = false; prefs.edit().putBoolean("tipsOff", false).apply(); tipsPending = true }
+    /** العدّ بزرَّي الصوت ولو كانت الشاشة مطفأة. */
+    var volumeKeys by mutableStateOf(prefs.getBoolean("volKeys", false)); private set
+    fun changeVolumeKeys(v: Boolean) { volumeKeys = v; prefs.edit().putBoolean("volKeys", v).apply() }
     var sway by mutableStateOf(prefs.getBoolean("sway", true)); private set
     var volume by mutableStateOf(prefs.getFloat("volume", 0.8f)); private set
     var background by mutableStateOf(prefs.getString("bg", "black") ?: "black"); private set
