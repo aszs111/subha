@@ -119,6 +119,7 @@ class KeyCounterService : Service() {
 
         val vp = object : VolumeProvider(VOLUME_CONTROL_RELATIVE, 50, 25) {
             override fun onAdjustVolume(direction: Int) {
+                android.util.Log.i("SubhaKeys", "adjust dir=$direction")
                 if (direction == 0) return
                 val now = SystemClock.uptimeMillis()
                 if (now - last < 160) return            // تجاهل التكرار عند إبقاء الزر مضغوطًا
