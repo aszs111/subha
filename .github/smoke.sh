@@ -50,18 +50,9 @@ tap_text "كهرمان" && sleep 1 && adb shell input keyevent 4 && sleep 1 && s
 tap_text "الإعدادات" || adb shell input tap 80 170; sleep 2; shot 09_settings
 adb shell input swipe 540 1800 540 700 400; sleep 1; shot 10_settings2
 adb shell input keyevent 4; sleep 1
-# تفعيل العدّ بزرَّي الصوت: الضغط على يسار سطر الإعداد حيث المفتاح
-y=$(python3 - <<'PY2'
-import re,subprocess
-subprocess.run(['adb','shell','uiautomator','dump','/sdcard/ui.xml'],capture_output=True); subprocess.run(['adb','pull','/sdcard/ui.xml','shots/ui.xml'],capture_output=True)
-s=open('shots/ui.xml',encoding='utf-8').read()
-for n in re.findall(r'<node [^>]*>', s):
-    if 'text="العدّ بزرَّي الصوت"' in n:
-        x1,y1,x2,y2=map(int,re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',n).groups()); print((y1+y2)//2+20); break
-PY2
-)
-echo "switch y=$y"
-[ -n "$y" ] && adb shell input tap 110 $y; sleep 2; shot 11_volkeys_on
+# تفعيل العدّ بزرَّي الصوت من الإعدادات (المفتاح الرابع)
+tap_text "الإعدادات" || adb shell input tap 80 170; sleep 2
+adb shell input tap 120 1084; sleep 2; shot 11_volkeys_on
 adb shell dumpsys activity services $PKG | grep -i KeyCounter | head -3
 adb shell input keyevent 4; sleep 1
 shot 12_before_keys
