@@ -150,10 +150,29 @@ class AppState private constructor(context: Context) {
         saveList()
     }
 
+    /** آخر تصفير (للتراجع عنه): رقم الذكر والعدد قبله. */
+    private var lastReset: Pair<Long, Int>? = null
+
     fun reset(): Int {
         val d = current
+        if (d.count > 0) lastReset = d.id to d.count
         replace(d.copy(count = 0))
         return d.count
+    }
+
+    /** التراجع: يُرجع آخر تصفير إن كان، وإلا يُنقص خرزة واحدة. يرجع true إن تغيّر شيء. */
+    fun undo(): Boolean {
+        val d = current
+        val r = lastReset
+        if (r != null && r.first == d.id && d.count == 0) {
+            lastReset = null; replace(d.copy(count = r.second)); return true
+        }
+        lastReset = null
+        if (d.count <= 0) return false
+        val td = todayEpoch()
+        replace(d.copy(count = d.count - 1, total = (d.total - 1).coerceAtLeast(0),
+            today = if (d.day == td) (d.today - 1).coerceAtLeast(0) else d.today))
+        return true
     }
 
     fun restoreCount(n: Int) = replace(current.copy(count = n))

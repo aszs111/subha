@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material.icons.filled.VolumeOff
 import androidx.compose.material.icons.filled.MicNone
@@ -119,14 +120,7 @@ fun MainScreen(state: AppState, fb: Feedback, onAdhkar: () -> Unit, onBeads: () 
     }
     val haptic = LocalHapticFeedback.current
 
-    fun doReset() {
-        val old = state.reset()
-        if (old > 0) scope.launch {
-            snackbar.currentSnackbarData?.dismiss()
-            val r = snackbar.showSnackbar("أُعيد العدّ إلى الصفر", actionLabel = "تراجع")
-            if (r == SnackbarResult.ActionPerformed) state.restoreCount(old)
-        }
-    }
+    fun doReset() { state.reset() }
 
     // ───── العدّ بالصوت ─────
     var listening by remember { mutableStateOf(false) }
@@ -274,7 +268,13 @@ fun MainScreen(state: AppState, fb: Feedback, onAdhkar: () -> Unit, onBeads: () 
             MicButton(
                 on = listening, level = level, reject = reject.value, color = art.style.button,
                 onClick = { toggleVoice() },
-                modifier = Modifier.align(Alignment.BottomEnd).windowInsetsPadding(WindowInsets.safeDrawing).padding(end = 152.dp, bottom = 90.dp).tipTarget("mic"),
+                modifier = Modifier.align(Alignment.BottomEnd).windowInsetsPadding(WindowInsets.safeDrawing).padding(end = 150.dp, bottom = 60.dp).tipTarget("mic"),
+            )
+            // زر التراجع فوق الميكروفون، والاثنان بجانب زر العدّ الكبير
+            UndoButton(
+                color = art.style.button,
+                onClick = { if (state.undo()) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) },
+                modifier = Modifier.align(Alignment.BottomEnd).windowInsetsPadding(WindowInsets.safeDrawing).padding(end = 150.dp, bottom = 120.dp).tipTarget("undo"),
             )
             }
         }
@@ -527,6 +527,22 @@ private fun MicButton(on: Boolean, level: Float, reject: Float, color: Color, on
                 tint = if (on) lerp(color, Color.Black, 0.65f) else Cream.copy(alpha = 0.7f),
                 modifier = Modifier.size(24.dp),
             )
+        }
+    }
+}
+
+@Composable
+private fun UndoButton(color: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Box(modifier.size(56.dp), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.size(46.dp).clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.07f))
+                .border(1.dp, color.copy(alpha = 0.5f), CircleShape)
+                .clickable(onClick = onClick)
+                .semantics { contentDescription = "تراجع" },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = null, tint = Cream.copy(alpha = 0.7f), modifier = Modifier.size(24.dp))
         }
     }
 }
