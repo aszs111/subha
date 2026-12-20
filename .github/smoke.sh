@@ -32,6 +32,12 @@ for i in 1 2 3; do tap_text "تسبيحة (اضغط مطولًا للتصفير)
 adb shell input tap 160 2050; sleep 0.15; shot 02b_tap_mid; sleep 1; shot 02c_after_taps
 adb shell input swipe 160 2050 160 2050 1200; sleep 1; shot 02d_long_press_reset
 tap_text "تراجع"; sleep 1; shot 02e_undo
+# حفظ موضع الوقوف ثم الاستئناف منه
+tap_text "حفظ العدد"; sleep 1.5; shot 02f_save_dialog
+tap_text "احفظ ما وصلتَ إليه"; sleep 1.5; shot 02g_saved
+adb shell input swipe 160 2050 160 2050 1200; sleep 1; shot 02h_reset_again
+tap_text "حفظ العدد"; sleep 1.5; shot 02i_list
+tap_text "سُبْحَانَ اللهِ"; sleep 1.5; shot 02j_resumed
 adb shell input swipe 864 700 864 820 2500 &
 sleep 1.6; shot 03_mid_drag; wait; sleep 1
 for i in $(seq 1 14); do adb shell input swipe 864 600 864 1500 400; done

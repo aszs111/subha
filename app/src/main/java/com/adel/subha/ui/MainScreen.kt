@@ -6,6 +6,18 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.automirrored.filled.Undo
+import androidx.compose.material.icons.outlined.BookmarkAdd
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material.icons.filled.VolumeOff
 import androidx.compose.material.icons.filled.MicNone
@@ -170,6 +182,20 @@ fun MainScreen(state: AppState, fb: Feedback, onAdhkar: () -> Unit, onBeads: () 
     }
     // فضل الذكر وتعديله
     var fadlFor by remember { mutableStateOf<Dhikr?>(null) }
+    var showSaved by remember { mutableStateOf(false) }
+    if (showSaved) SavedDialog(
+        state,
+        onSave = {
+            val s = state.saveCurrent()
+            showSaved = false
+            scope.launch {
+                snackbar.currentSnackbarData?.dismiss()
+                snackbar.showSnackbar(if (s != null) "حُفظ: ${state.current.text} — ${s.count.ar()}" else "لا عدد لحفظه بعد")
+            }
+        },
+        onResume = { s -> state.resume(s); showSaved = false },
+        onDismiss = { showSaved = false },
+    )
     var editFor by remember { mutableStateOf<Dhikr?>(null) }
     fadlFor?.let { d -> FadlDialog(state.adhkar.firstOrNull { it.id == d.id } ?: d, onDismiss = { fadlFor = null }, onEdit = { fadlFor = null; editFor = d }) }
     editFor?.let { d -> DhikrDialog(state.adhkar.firstOrNull { it.id == d.id } ?: d, state, onDismiss = { editFor = null }) }
@@ -269,6 +295,13 @@ fun MainScreen(state: AppState, fb: Feedback, onAdhkar: () -> Unit, onBeads: () 
                 on = listening, level = level, reject = reject.value, color = art.style.button,
                 onClick = { toggleVoice() },
                 modifier = Modifier.align(Alignment.BottomEnd).windowInsetsPadding(WindowInsets.safeDrawing).padding(end = 150.dp, bottom = 60.dp).tipTarget("mic"),
+            )
+            // زر حفظ موضع الوقوف واستئنافه، في الطرف الأيسر فوق زر العدّ
+            SaveButton(
+                color = art.style.button,
+                badge = state.saved.size,
+                onClick = { showSaved = true },
+                modifier = Modifier.align(Alignment.BottomEnd).windowInsetsPadding(WindowInsets.safeDrawing).padding(end = 18.dp, bottom = 250.dp).tipTarget("save"),
             )
             // زر التراجع فوق الميكروفون، والاثنان بجانب زر العدّ الكبير
             UndoButton(
@@ -545,4 +578,88 @@ private fun UndoButton(color: Color, onClick: () -> Unit, modifier: Modifier = M
             Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = null, tint = Cream.copy(alpha = 0.7f), modifier = Modifier.size(24.dp))
         }
     }
+}
+
+@Composable
+private fun SaveButton(color: Color, badge: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Box(modifier.size(60.dp), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.size(50.dp).clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.07f))
+                .border(1.dp, color.copy(alpha = 0.5f), CircleShape)
+                .clickable(onClick = onClick)
+                .semantics { contentDescription = "حفظ العدد" },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Outlined.BookmarkAdd, contentDescription = null, tint = Cream.copy(alpha = 0.75f), modifier = Modifier.size(26.dp))
+        }
+        if (badge > 0) Box(
+            Modifier.align(Alignment.TopStart).size(20.dp).clip(CircleShape).background(color),
+            contentAlignment = Alignment.Center,
+        ) { Text(badge.ar(), color = Color.Black, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+    }
+}
+
+/** نافذة المحفوظات: حفظ الذكر الحالي وعدده، وقائمة ما حُفظ للاستئناف منه. */
+@Composable
+private fun SavedDialog(state: AppState, onSave: () -> Unit, onResume: (AppState.Saved) -> Unit, onDismiss: () -> Unit) {
+    val cur = state.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("مواضع الوقوف", color = Gold, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                IconButton(onClick = onDismiss) { Icon(Icons.Filled.Close, contentDescription = "إغلاق", tint = Cream.copy(alpha = 0.6f)) }
+            }
+        },
+        text = {
+            Column {
+                Box(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                        .background(Gold.copy(alpha = if (cur.count > 0) 0.18f else 0.06f))
+                        .border(1.dp, Gold.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
+                        .clickable(enabled = cur.count > 0, onClick = onSave)
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                ) {
+                    Column {
+                        Text(if (cur.count > 0) "احفظ ما وصلتَ إليه" else "لم تبدأ العدّ في هذا الذكر بعد", color = Gold, fontWeight = FontWeight.Bold)
+                        Text("${cur.text} — ${cur.count.ar()}", color = Cream, maxLines = 2)
+                    }
+                }
+                Spacer(Modifier.height(14.dp))
+                if (state.saved.isEmpty()) {
+                    Text("لا مواضع محفوظة. احفظ عددك إذا توقفت، ثم ارجع إليه من هنا.", color = Cream.copy(alpha = 0.6f), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                } else {
+                    Text("اضغط ذكرًا لتكمل من حيث توقفت:", color = Cream.copy(alpha = 0.7f))
+                    Spacer(Modifier.height(6.dp))
+                    LazyColumn(Modifier.heightIn(max = 320.dp)) {
+                        items(state.saved, key = { it.id }) { s ->
+                            val d = state.adhkar.firstOrNull { it.id == s.id } ?: return@items
+                            Row(
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { onResume(s) }.padding(vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(d.text, color = Cream, maxLines = 2)
+                                    Text(savedWhen(s.at), color = Cream.copy(alpha = 0.45f), fontSize = 13.sp)
+                                }
+                                Text(s.count.ar(), color = Gold, fontWeight = FontWeight.Bold, fontSize = 22.sp, modifier = Modifier.padding(horizontal = 8.dp))
+                                IconButton(onClick = { state.removeSaved(s) }) { Icon(Icons.Filled.Close, contentDescription = "حذف", tint = Cream.copy(alpha = 0.4f), modifier = Modifier.size(18.dp)) }
+                            }
+                            HorizontalDivider(color = Gold.copy(alpha = 0.15f))
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("إغلاق") } },
+    )
+}
+
+private fun savedWhen(at: Long): String {
+    val z = java.time.ZoneId.systemDefault()
+    val t = java.time.Instant.ofEpochMilli(at).atZone(z)
+    val days = java.time.LocalDate.now(z).toEpochDay() - t.toLocalDate().toEpochDay()
+    val hm = "${t.hour.ar()}:${t.minute.toString().padStart(2, '0').map { '٠' + (it - '0') }.joinToString("")}"
+    return when (days) { 0L -> "اليوم $hm"; 1L -> "أمس $hm"; else -> "قبل ${days.ar()} أيام" }
 }

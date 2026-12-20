@@ -179,6 +179,43 @@ class AppState private constructor(context: Context) {
 
     fun select(id: Long) { currentId = id; saveList() }
 
+    // ===== حفظ موضع الوقوف: ذكر وعدده، ليُستأنف منه لاحقًا =====
+    data class Saved(val id: Long, val count: Int, val at: Long)
+
+    val saved = mutableStateListOf<Saved>().apply {
+        runCatching {
+            val a = JSONArray(prefs.getString("saved", "[]"))
+            for (i in 0 until a.length()) { val o = a.getJSONObject(i); add(Saved(o.getLong("id"), o.getInt("c"), o.getLong("at"))) }
+        }
+    }
+
+    private fun saveSaved() {
+        val a = JSONArray()
+        saved.forEach { a.put(JSONObject().put("id", it.id).put("c", it.count).put("at", it.at)) }
+        prefs.edit().putString("saved", a.toString()).apply()
+    }
+
+    /** يحفظ الذكر الحالي وعدده (يحل محل حفظ سابق للذكر نفسه، ويصير أولًا). */
+    fun saveCurrent(): Saved? {
+        val d = current
+        if (d.count <= 0) return null
+        val s = Saved(d.id, d.count, System.currentTimeMillis())
+        saved.removeAll { it.id == d.id }
+        saved.add(0, s)
+        saveSaved()
+        return s
+    }
+
+    /** يستأنف ذكرًا محفوظًا: يختاره ويعيد عدده، ثم يزيله من المحفوظات. */
+    fun resume(s: Saved) {
+        val d = adhkar.firstOrNull { it.id == s.id } ?: run { removeSaved(s); return }
+        currentId = d.id
+        replace(d.copy(count = s.count))
+        removeSaved(s)
+    }
+
+    fun removeSaved(s: Saved) { saved.removeAll { it.id == s.id }; saveSaved() }
+
     fun add(text: String, target: Int, fadl: String = "") {
         val id = (adhkar.maxOfOrNull { it.id } ?: 0L) + 1
         adhkar.add(Dhikr(id, text.trim(), target, bead = current.bead, fadl = fadl.trim().ifEmpty { Fadl.of(text) }))
@@ -195,6 +232,7 @@ class AppState private constructor(context: Context) {
     fun delete(id: Long) {
         if (adhkar.size <= 1) return
         adhkar.removeAll { it.id == id }
+        if (saved.removeAll { it.id == id }) saveSaved()
         voices.delete(id); voiceRev++
         if (currentId == id) currentId = adhkar.first().id
         saveList()
