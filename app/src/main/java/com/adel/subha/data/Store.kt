@@ -206,11 +206,11 @@ class AppState private constructor(context: Context) {
         return s
     }
 
-    /** يستأنف ذكرًا محفوظًا: يختاره ويعيد عدده، ثم يزيله من المحفوظات. */
+    /** يستأنف ذكرًا محفوظًا: يختاره ويعيد عدده ويجعله بلا حد، ثم يزيله من المحفوظات. */
     fun resume(s: Saved) {
         val d = adhkar.firstOrNull { it.id == s.id } ?: run { removeSaved(s); return }
         currentId = d.id
-        replace(d.copy(count = s.count))
+        replace(d.copy(count = s.count, target = 0))
         removeSaved(s)
     }
 
