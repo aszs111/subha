@@ -674,12 +674,12 @@ private fun savedWhen(at: Long): String {
 @Composable
 private fun FaidaDialog(onDismiss: () -> Unit) {
     androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(Modifier.fillMaxSize().background(Color.Black).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss)) {
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.92f)).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss)) {
             androidx.compose.foundation.Image(
                 androidx.compose.ui.res.painterResource(com.adel.subha.R.drawable.faida_zyada),
                 contentDescription = "الزيادة على المقدّر في التسبيح",
                 contentScale = androidx.compose.ui.layout.ContentScale.Fit,
-                modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(12.dp),
+                modifier = Modifier.align(Alignment.Center).fillMaxWidth(0.75f).fillMaxHeight(0.75f),
             )
             IconButton(onClick = onDismiss, modifier = Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.safeDrawing).padding(8.dp)) {
                 Icon(Icons.Filled.Close, contentDescription = "إغلاق", tint = Cream)
