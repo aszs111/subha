@@ -448,7 +448,16 @@ private fun DhikrPanel(
                 modifier = Modifier.scale(pop.value),
             )
         }
-        Spacer(Modifier.height(6.dp))
+        // سؤال الزيادة على العدد: نقرة تفتح الفائدة
+        var faida by remember { mutableStateOf(false) }
+        Text(
+            "هل يُزاد على القدر المحدد في الأذكار؟",
+            color = accent.copy(alpha = 0.85f), fontSize = 15.sp, textAlign = TextAlign.Center, maxLines = 2,
+            textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline,
+            modifier = Modifier.padding(top = 6.dp).clip(RoundedCornerShape(8.dp)).clickable { faida = true }.padding(horizontal = 6.dp, vertical = 4.dp).tipTarget("faida"),
+        )
+        if (faida) FaidaDialog { faida = false }
+        Spacer(Modifier.height(2.dp))
         Text(
             if (d.target > 0) "من ${d.target.ar()}" else "بلا حد",
             color = Cream.copy(alpha = 0.5f), style = MaterialTheme.typography.titleMedium, letterSpacing = 2.sp,
@@ -659,4 +668,22 @@ private fun savedWhen(at: Long): String {
     val days = java.time.LocalDate.now(z).toEpochDay() - t.toLocalDate().toEpochDay()
     val hm = "${t.hour.ar()}:${t.minute.toString().padStart(2, '0').map { '٠' + (it - '0') }.joinToString("")}"
     return when (days) { 0L -> "اليوم $hm"; 1L -> "أمس $hm"; else -> "قبل ${days.ar()} أيام" }
+}
+
+/** صورة فائدة «الزيادة على المقدّر في التسبيح» بملء الشاشة، وزر ✕. */
+@Composable
+private fun FaidaDialog(onDismiss: () -> Unit) {
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+        Box(Modifier.fillMaxSize().background(Color.Black).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss)) {
+            androidx.compose.foundation.Image(
+                androidx.compose.ui.res.painterResource(com.adel.subha.R.drawable.faida_zyada),
+                contentDescription = "الزيادة على المقدّر في التسبيح",
+                contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(12.dp),
+            )
+            IconButton(onClick = onDismiss, modifier = Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.safeDrawing).padding(8.dp)) {
+                Icon(Icons.Filled.Close, contentDescription = "إغلاق", tint = Cream)
+            }
+        }
+    }
 }

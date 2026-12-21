@@ -33,6 +33,8 @@ adb shell input tap 160 2050; sleep 0.15; shot 02b_tap_mid; sleep 1; shot 02c_af
 adb shell input swipe 160 2050 160 2050 1200; sleep 1; shot 02d_long_press_reset
 tap_text "تراجع"; sleep 1; shot 02e_undo
 # حفظ موضع الوقوف ثم الاستئناف منه
+tap_text "هل يُزاد على القدر المحدد في الأذكار؟"; sleep 1.5; shot 02e2_faida
+adb shell input keyevent 4; sleep 1
 tap_text "حفظ العدد"; sleep 1.5; shot 02f_save_dialog
 tap_text "احفظ ما وصلتَ إليه"; sleep 1.5; shot 02g_saved
 adb shell input swipe 160 2050 160 2050 1200; sleep 1; shot 02h_reset_again
