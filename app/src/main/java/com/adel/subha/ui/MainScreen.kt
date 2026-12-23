@@ -298,7 +298,7 @@ fun MainScreen(state: AppState, fb: Feedback, onAdhkar: () -> Unit, onBeads: () 
                 color = art.style.button,
                 badge = state.saved.size,
                 onClick = { showSaved = true },
-                modifier = Modifier.align(Alignment.BottomEnd).windowInsetsPadding(WindowInsets.safeDrawing).padding(end = 18.dp, bottom = 250.dp).tipTarget("save"),
+                modifier = Modifier.align(Alignment.BottomEnd).windowInsetsPadding(WindowInsets.safeDrawing).padding(end = 18.dp, bottom = 205.dp).tipTarget("save"),
             )
             // زر التراجع فوق الميكروفون، والاثنان بجانب زر العدّ الكبير
             UndoButton(
