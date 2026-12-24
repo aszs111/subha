@@ -88,6 +88,10 @@ for i in 1 2; do adb shell input keyevent 24; sleep 0.6; done
 sleep 1; shot 14_keys_screen_on
 tap_text "إيقاف العدّ بزرَّي الصوت"; sleep 2; shot 15_keys_toggled_off
 adb shell dumpsys activity services $PKG | grep -c KeyCounterService
+# أشكال الخرز الجديدة
+adb shell input tap 940 1300; sleep 2; shot 16_styles
+for i in 1 2 3 4; do adb shell input swipe 300 1300 900 1300 300; sleep 0.8; done; shot 17_styles_more
+for i in 1 2 3; do adb shell input swipe 300 1300 900 1300 300; sleep 0.8; done; shot 18_styles_end
 adb shell pidof $PKG || echo "APP DIED"
 adb logcat -d | grep -A20 "FATAL EXCEPTION" | head -40 > $OUT/crash.txt
 exit 0
