@@ -1,0 +1,347 @@
+"""خرز بأشكال غير كروية (مضلّع، بكرة، نجمة، صنوبرة، هلال، صدفة) يُرسم بتتبّع الأشعة على دوال المسافة.
+
+الاستعمال: python3 tools/render_shapes.py   (يكتب إلى app/src/main/res/drawable-nodpi)
+يستعمل الإضاءة والمواد ورسم الفاصلة والمئذنة من render_beads.py.
+"""
+import os, sys
+import numpy as np
+from PIL import Image
+
+sys.path.insert(0, os.path.dirname(__file__))
+import render_beads as rb
+from render_beads import mix, smooth, rot, shade, Noise
+
+SS = 2
+W = rb.W            # عرض الصورة النهائي
+PAD = 1.18          # نصف عرض نافذة التصوير بوحدات الشكل
+
+# ───────── أدوات ─────────
+
+def roty(p, a):
+    c, s = np.cos(a), np.sin(a)
+    x, y, z = p[..., 0], p[..., 1], p[..., 2]
+    return np.stack([c * x + s * z, y, -s * x + c * z], -1)
+
+
+def rotx(p, a):
+    c, s = np.cos(a), np.sin(a)
+    x, y, z = p[..., 0], p[..., 1], p[..., 2]
+    return np.stack([x, c * y - s * z, s * y + c * z], -1)
+
+
+def extrude_round(d2, z, h, r):
+    """يبثق شكلًا ثنائي الأبعاد بسماكة h (قد تتغير) وحواف مدوّرة نصف قطرها r."""
+    qx = d2 + r
+    qy = np.abs(z) - h + r
+    out = np.sqrt(np.maximum(qx, 0) ** 2 + np.maximum(qy, 0) ** 2)
+    return out + np.minimum(np.maximum(qx, qy), 0) - r
+
+
+def star5(x, y, r, rf):
+    """دالة مسافة نجمة خماسية (iq)."""
+    k1x, k1y = 0.809016994375, -0.587785252292
+    k2x, k2y = -k1x, k1y
+    x = np.abs(x)
+    d = np.minimum(k1x * x + k1y * y, 0) * 2
+    x, y = x - d * k1x, y - d * k1y
+    d = np.minimum(k2x * x + k2y * y, 0) * 2
+    x, y = x - d * k2x, y - d * k2y
+    x = np.abs(x)
+    y = y - r
+    bax, bay = rf * -k1y - 0, rf * k1x - 1
+    h = np.clip((x * bax + y * bay) / (bax * bax + bay * bay), 0, r)
+    dx, dy = x - bax * h, y - bay * h
+    return np.sqrt(dx * dx + dy * dy) * np.sign(dy * bax - dx * bay)
+
+
+def circle(x, y, cx, cy, r):
+    return np.sqrt((x - cx) ** 2 + (y - cy) ** 2) - r
+
+# ───────── الأشكال (المحور y هو اتجاه الخيط، ونصف العرض = ١ تقريبًا) ─────────
+
+def sdf_fluted(p, ry=1.2, n=12, k=0.10, sharp=0.6):
+    x, y, z = p[..., 0], p[..., 1], p[..., 2]
+    rho = np.sqrt(x * x + z * z)
+    phi = np.arctan2(z, x)
+    R = np.sqrt(np.clip(1 - (y / ry) ** 2, 0, None))
+    groove = (0.5 - 0.5 * np.cos(n * phi)) ** sharp
+    d = (rho - R * (1 - k * (1 - groove))) * 0.55
+    return np.maximum(d, np.abs(y) - ry * 0.985)
+
+
+def sdf_spool(p, hy=0.72, waist=0.66, r=0.10):
+    x, y, z = p[..., 0], p[..., 1], p[..., 2]
+    rho = np.sqrt(x * x + z * z)
+    t = np.clip(y / hy, -1, 1)
+    R = waist + (1 - waist) * t ** 2 - r
+    qx = rho - R
+    qy = np.abs(y) - (hy - r)
+    out = np.sqrt(np.maximum(qx, 0) ** 2 + np.maximum(qy, 0) ** 2)
+    return (out + np.minimum(np.maximum(qx, qy), 0) - r) * 0.8
+
+
+def sdf_star(p):
+    x, y, z = p[..., 0], p[..., 1], p[..., 2]
+    rho = np.sqrt(x * x + (y - 0.04) ** 2)
+    th = np.arctan2(x, -(y - 0.04))                 # الرأس إلى الأعلى
+    lobe = (0.5 + 0.5 * np.cos(5 * th)) ** 1.6
+    d2 = (rho - (0.52 + 0.46 * lobe)) * 0.75
+    h = 0.20 + 0.22 * np.clip(-d2 / 0.45, 0, 1) ** 0.7
+    return extrude_round(d2, z, h, 0.14) * 0.7
+
+
+def sdf_crescent(p):
+    x, y, z = p[..., 0], p[..., 1], p[..., 2]
+    d2 = np.maximum(circle(x, y, 0, 0, 1.0), -circle(x, y, 0.46, -0.36, 0.78))
+    h = 0.16 + 0.30 * np.clip(-d2 / 0.35, 0, 1) ** 0.6
+    return extrude_round(d2, z, h, 0.13) * 0.7
+
+
+def shell_d2(x, y):
+    fan = circle(x, y, 0, 0.05, 1.0)
+    # يضيق نحو المفصل في الأسفل
+    ang = np.arctan2(x, -(y - 1.05))
+    cone = np.abs(ang) - 0.98
+    body = np.maximum(fan, cone * 0.9)
+    ears = np.maximum(np.abs(x) - 0.42, np.abs(y - 0.88) - 0.14)
+    return np.minimum(body, ears)
+
+
+def sdf_shell(p):
+    x, y, z = p[..., 0], p[..., 1], p[..., 2]
+    d2 = shell_d2(x, y)
+    ang = np.arctan2(x, -(y - 1.05))
+    dist = np.sqrt(x * x + (y - 1.05) ** 2)
+    rib = 0.5 + 0.5 * np.cos(ang * 15)
+    h = (0.12 + 0.30 * np.clip(-d2 / 0.5, 0, 1) ** 0.5) * (0.75 + 0.25 * rib * np.clip(dist / 1.2, 0, 1))
+    zz = np.where(z > 0, z, z * 1.6)       # الخلف أسطح
+    ridge = (0.5 + 0.5 * np.cos(ang * 15)) ** 0.7 * np.clip(dist / 0.9, 0, 1)
+    return (extrude_round(d2, zz, h, 0.10) - 0.05 * ridge * (z > 0)) * 0.6
+
+
+def pine_bump(p):
+    x, y, z = p[..., 0], p[..., 1], p[..., 2]
+    r = np.sqrt(x * x + y * y + z * z) + 1e-6
+    lat = np.arcsin(np.clip(y / r, -1, 1))          # −π/2..π/2
+    phi = np.arctan2(z, x)
+    rows = 7.0
+    v = lat / np.pi * rows * 1.0 + 0.5
+    row = np.floor(v)
+    u = phi / (2 * np.pi) * 13 + 0.5 * (row % 2)
+    fu = u - np.floor(u) - 0.5
+    fv = v - row
+    # حرشفة: تعلو نحو حافتها السفلى وتنخفض عند حدودها
+    edge = 1 - np.clip((np.abs(fu) * 2) ** 1.6 + (1 - fv) ** 2 * 0.0, 0, 1)
+    scale = fv ** 1.4 * edge
+    return scale, fv, fu
+
+
+def sdf_pine(p):
+    q = p * np.array([1, 1 / 1.05, 1], np.float32)
+    r = np.sqrt((q ** 2).sum(-1))
+    b, _, _ = pine_bump(p)
+    pole = np.clip(1 - (p[..., 1] / (r + 1e-6)) ** 2, 0, 1) ** 0.8
+    return (r - 0.90 - 0.11 * b * pole) * 0.6
+
+
+SHAPES = {
+    'melon': (lambda p: sdf_fluted(p, ry=1.28, n=12, k=0.16, sharp=0.5), 1.32),
+    'pumpkin': (lambda p: sdf_fluted(p, ry=0.95, n=14, k=0.16, sharp=0.45), 1.0),
+    'spool': (sdf_spool, 0.98),
+    'star': (sdf_star, 1.05),
+    'pine': (sdf_pine, 1.12),
+    'crescent': (sdf_crescent, 1.05),
+    'shell': (sdf_shell, 1.08),
+}
+
+# ───────── تتبّع الأشعة ─────────
+
+def march(sdf, w, h, half_w, half_h, xform):
+    ys, xs = np.mgrid[0:h, 0:w].astype(np.float32)
+    X = (xs + 0.5 - w / 2) / (w / 2) * half_w
+    Y = (ys + 0.5 - h / 2) / (h / 2) * half_h
+    t = np.zeros_like(X); hit = np.zeros(X.shape, bool); alive = np.ones(X.shape, bool)
+    z0 = 2.0
+    idx = np.nonzero(alive)
+    Xf, Yf = X.ravel(), Y.ravel(); tf = t.ravel(); hitf = hit.ravel()
+    act = np.arange(Xf.size)
+    for _ in range(140):
+        if act.size == 0: break
+        P = np.stack([Xf[act], Yf[act], z0 - tf[act]], -1)
+        d = sdf(xform(P))
+        tf[act] += np.maximum(d, 0.002)
+        h_ = d < 0.0015
+        hitf[act[h_]] = True
+        keep = (~h_) & (tf[act] < 4.0)
+        act = act[keep]
+    hit = hitf.reshape(X.shape); t = tf.reshape(X.shape)
+    P = np.stack([X, Y, z0 - t], -1)
+    e = 0.0025
+    def f(dp): return sdf(xform(P + np.array(dp, np.float32)))
+    n = np.stack([f([e, 0, 0]) - f([-e, 0, 0]), f([0, e, 0]) - f([0, -e, 0]), f([0, 0, e]) - f([0, 0, -e])], -1)
+    n /= np.linalg.norm(n, axis=-1, keepdims=True) + 1e-9
+    return hit, n, P
+
+
+def render_shape(shape, alb_fn, var, gloss=1.0, shin=110, trans=False, yaw=0.0, tilt=0.0):
+    sdf, hy = SHAPES[shape]
+    half_w, half_h = PAD, max(hy, 0.6) * PAD / 1.0 * 1.0
+    w = W * SS
+    h = int(round(w * half_h / half_w))
+    a = yaw + var * (0.15 if shape in ('star', 'crescent', 'shell') else 0.45)
+    xform = lambda P: roty(rotx(P, tilt), a)
+    mask, n, P = march(sdf, w, h, half_w, half_h, xform)
+    po = xform(P)                                       # نقطة السطح في إحداثيات الشكل
+    nimg = n                                            # الصورة: y للأسفل كما في render_beads
+    alb = alb_fn(po, nimg, var)
+    col = shade(mask, nimg, alb, gloss=gloss, shin=shin, amb=0.35 if trans else 0.24)
+    if trans:
+        col = col * 0.8 + alb * 0.35
+    rgba = np.concatenate([np.clip(col, 0, 1), mask[..., None].astype(np.float32)], -1)
+    rgba[~mask] = 0
+    im = Image.fromarray((rgba * 255).astype(np.uint8), 'RGBA')
+    # قصّ متماثل حول محور الخيط
+    ys, xs = np.nonzero(mask)
+    cx = w / 2
+    hw = int(np.ceil(max(cx - xs.min(), xs.max() + 1 - cx))) + 2
+    im = im.crop((int(cx - hw), max(ys.min() - 2, 0), int(cx + hw), min(ys.max() + 3, h)))
+    nw = W * im.width // (W * SS)
+    return im.resize((max(nw, 8), max(im.height * nw // im.width, 8)), Image.LANCZOS)
+
+# ───────── المواد ─────────
+
+def m_amber(nz, seed):
+    def f(p, n, var):
+        x, y, z = p[..., 0], p[..., 1], p[..., 2]
+        return rb.translucent((0.30, 0.06, 0.01), (0.80, 0.36, 0.04), (1.0, 0.74, 0.25), (x * 0.8, y * 0.6, z), p, nz, seed + var, clouds=0.55)
+    return f
+
+
+def m_ebony(nz, seed):
+    def f(p, n, var):
+        R = rot(seed + var); q = p @ R.T
+        g = nz.fbm(q[..., 0] * 1.2, q[..., 1] * 12, q[..., 2] * 1.2, 3)
+        streak = smooth(0.55, 0.8, nz.fbm(q[..., 0] * 3 + 9, q[..., 1] * 30, q[..., 2] * 3, 2))
+        base = mix((0.035, 0.025, 0.02), (0.16, 0.09, 0.05), g)
+        return mix(base, (0.25, 0.15, 0.09), streak * 0.35)
+    return f
+
+
+def m_ivory(nz, seed):
+    def f(p, n, var):
+        R = rot(seed + var); q = p @ R.T
+        g = nz.fbm(q[..., 0] * 2, q[..., 1] * 2, q[..., 2] * 2, 3)
+        lines = smooth(0.62, 0.72, nz.fbm(q[..., 0] * 1, q[..., 1] * 18, q[..., 2] * 1, 2))
+        base = mix((0.84, 0.77, 0.60), (0.96, 0.92, 0.80), g)
+        return mix(base, (0.78, 0.68, 0.50), lines * 0.25)
+    return f
+
+
+def m_turq(nz, seed):
+    def f(p, n, var):
+        R = rot(seed + var); q = p @ R.T
+        blot = nz.fbm(q[..., 0] * 2.5, q[..., 1] * 2.5, q[..., 2] * 2.5, 4)
+        base = mix((0.10, 0.52, 0.50), (0.28, 0.74, 0.68), blot)
+        vn = nz.fbm(q[..., 0] * 3.4 + 40, q[..., 1] * 3.4, q[..., 2] * 3.4, 4)
+        ridge = 1 - np.abs(vn - 0.5) * 2
+        veins = smooth(0.94, 0.98, ridge) * smooth(0.40, 0.70, nz.fbm(q[..., 0] * 1.3 + 7, q[..., 1] * 1.3, q[..., 2] * 1.3, 2))
+        return mix(base, (0.42, 0.30, 0.16), veins * 0.95)
+    return f
+
+
+def m_pine(nz, seed):
+    def f(p, n, var):
+        b, fv, fu = pine_bump(p)
+        R = rot(seed + var); q = p @ R.T
+        g = nz.fbm(q[..., 0] * 6, q[..., 1] * 6, q[..., 2] * 6, 3)
+        base = mix((0.30, 0.15, 0.07), (0.50, 0.29, 0.14), g)
+        base = mix(base, (0.58, 0.36, 0.18), smooth(0.5, 1.0, b) * 0.6)
+        return mix(base, (0.10, 0.05, 0.02), smooth(0.25, 0.0, b) * 0.85)
+    return f
+
+
+def m_carnelian(nz, seed):
+    def f(p, n, var):
+        x, y, z = p[..., 0], p[..., 1], p[..., 2]
+        return rb.translucent((0.16, 0.01, 0.01), (0.50, 0.05, 0.03), (0.92, 0.28, 0.14), (x * 0.8, y * 0.8, z * 2), p, nz, seed + var, clouds=0.35)
+    return f
+
+
+def m_jade(nz, seed):
+    def f(p, n, var):
+        R = rot(seed + var); q = p @ R.T
+        c = nz.fbm(q[..., 0] * 2.2, q[..., 1] * 2.2, q[..., 2] * 2.2, 4)
+        x, y, z = p[..., 0], p[..., 1], p[..., 2]
+        t = rb.translucent((0.30, 0.36, 0.15), (0.55, 0.62, 0.33), (0.80, 0.86, 0.58), (x * 0.7, y * 0.7, z), p, nz, seed + var, clouds=0.3)
+        return t * 0.7 + mix((0.50, 0.58, 0.32), (0.70, 0.76, 0.50), c) * 0.3
+    return f
+
+
+def m_pearl(nz, seed):
+    def f(p, n, var):
+        t = n[..., 2]
+        base = mix((0.86, 0.83, 0.77), (0.99, 0.97, 0.93), t)
+        irid = 0.05 * np.stack([np.sin(t * 9 + p[..., 1] * 3), np.sin(t * 9 + 2), np.sin(t * 9 + 4)], -1)
+        return base + irid
+    return f
+
+
+NEW = {
+    # id: شكل، مادة، لمعان، شفاف، فاصلة، ميل
+    'amber_melon':   dict(shape='melon', mat=m_amber, gloss=1.0, trans=True, disc='same', tilt=0.0),
+    'ebony_spool':   dict(shape='spool', mat=m_ebony, gloss=0.85, trans=False, disc='silver', tilt=0.32),
+    'ivory_pumpkin': dict(shape='pumpkin', mat=m_ivory, gloss=0.55, trans=False, disc='gold', tilt=0.0),
+    'turq_star':     dict(shape='star', mat=m_turq, gloss=0.6, trans=False, disc='silver', tilt=0.0),
+    'pine_wood':     dict(shape='pine', mat=m_pine, gloss=0.45, trans=False, disc='woodred', tilt=0.0),
+    'crescent':      dict(shape='crescent', mat=m_carnelian, gloss=1.0, trans=True, disc='same', tilt=0.0),
+    'jade_spool':    dict(shape='spool', mat=m_jade, gloss=0.9, trans=True, disc='gold', tilt=0.32),
+    'shell_pearl':   dict(shape='shell', mat=m_pearl, gloss=0.75, trans=False, disc='gold', tilt=0.0),
+}
+
+
+def render_disc(sid, st, nz, alb):
+    w = int(W * 0.92) * rb.SS
+    h = int(w * 0.30)
+    mask, n, p, xyz = rb.ellipsoid(w, h, ax=1.0, ay=0.30)
+    kind = st['disc']
+    if kind == 'same':
+        a = alb(p, n, 9) * 0.8
+        col = shade(mask, n, a, gloss=0.9, shin=60)
+    else:
+        lo, hi = rb.DISC_MATS[kind]
+        x, y, z = xyz
+        metal = kind != 'woodred'
+        a = mix(lo, hi, 0.5 + 0.5 * n[..., 1] * -1)
+        if metal:
+            ang = np.arctan2(x, z)
+            gran = (np.cos(ang * 34) * 0.5 + 0.5) * smooth(0.2, 0.0, np.abs(y))
+            a = mix(a, hi, gran) * (0.75 + 0.35 * gran[..., None])
+        col = shade(mask, n, a, gloss=1.2 if metal else 0.8, shin=60)
+    return rb.to_img(col, mask, w, h)
+
+
+def render_imam(sid, st, nz, alb):
+    w = W * rb.SS
+    h = int(w * 2.6)
+    mask, n, p, xyz = rb.revolve(w, h, rb.imam_profile)
+    a = alb(p * np.array([1, 0.6, 1], np.float32), n, 5)
+    col = shade(mask, n, a, gloss=st['gloss'], shin=120, amb=0.35 if st['trans'] else 0.22)
+    if st['trans']:
+        col = col * 0.8 + a * 0.35
+    return rb.to_img(col, mask, w, h)
+
+
+if __name__ == '__main__':
+    out = sys.argv[1] if len(sys.argv) > 1 else rb.OUT
+    only = sys.argv[2].split(',') if len(sys.argv) > 2 else None
+    os.makedirs(out, exist_ok=True)
+    nz = Noise(5)
+    for sid, st in NEW.items():
+        if only and sid not in only: continue
+        alb = st['mat'](nz, 300 + sum(map(ord, sid)) % 97)
+        for v in range(3):
+            im = render_shape(st['shape'], alb, v, gloss=st['gloss'], trans=st['trans'], tilt=st['tilt'])
+            im.save(os.path.join(out, f'bead_{sid}_{v}.webp'), quality=88, method=6)
+        render_disc(sid, st, nz, alb).save(os.path.join(out, f'disc_{sid}.webp'), quality=88, method=6)
+        render_imam(sid, st, nz, alb).save(os.path.join(out, f'imam_{sid}.webp'), quality=88, method=6)
+        print('done', sid, flush=True)
