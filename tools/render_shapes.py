@@ -144,6 +144,37 @@ def sdf_pine(p):
     return (r - 0.90 - 0.11 * b * pole) * 0.6
 
 
+
+def sdf_sphere(p):
+    return np.sqrt((p ** 2).sum(-1)) - 1.0
+
+
+def sdf_barrel(p, hy=0.80, r=0.16):
+    x, y, z = p[..., 0], p[..., 1], p[..., 2]
+    rho = np.sqrt(x * x + z * z)
+    t = np.clip(y / hy, -1, 1)
+    R = 0.86 * (1 - 0.10 * t * t) - r
+    qx = rho - R
+    qy = np.abs(y) - (hy - r)
+    out = np.sqrt(np.maximum(qx, 0) ** 2 + np.maximum(qy, 0) ** 2)
+    return (out + np.minimum(np.maximum(qx, qy), 0) - r) * 0.85
+
+
+def cap_parts(p):
+    r = np.sqrt((p ** 2).sum(-1)) + 1e-6
+    phi = np.arctan2(p[..., 2], p[..., 0])
+    lat = np.abs(p[..., 1]) / r
+    edge = 0.70 + 0.12 * (0.5 + 0.5 * np.cos(8 * phi)) ** 0.6
+    return r, phi, lat, edge
+
+
+def sdf_capped(p):
+    r, phi, lat, edge = cap_parts(p)
+    ball = r - 0.95
+    fil = 0.5 + 0.5 * np.cos(np.hypot((phi * 8 / np.pi) % 2 - 1, (np.arcsin(np.clip(lat, 0, 1)) * 9) % 2 - 1) * 9)
+    cap = np.maximum(r - (1.0 + 0.012 * fil), (edge - lat) * 1.2)
+    return np.minimum(ball, cap) * 0.9
+
 SHAPES = {
     'melon': (lambda p: sdf_fluted(p, ry=1.28, n=12, k=0.16, sharp=0.5), 1.32),
     'pumpkin': (lambda p: sdf_fluted(p, ry=0.95, n=14, k=0.16, sharp=0.45), 1.0),
@@ -152,6 +183,9 @@ SHAPES = {
     'pine': (sdf_pine, 1.12),
     'crescent': (sdf_crescent, 1.05),
     'shell': (sdf_shell, 1.08),
+    'sphere': (sdf_sphere, 1.0),
+    'barrel': (sdf_barrel, 1.0),
+    'capped': (sdf_capped, 1.03),
 }
 
 # ───────── تتبّع الأشعة ─────────
@@ -286,6 +320,101 @@ def m_pearl(nz, seed):
     return f
 
 
+def m_pearl_gold(nz, seed):
+    pearl = m_pearl(nz, seed)
+    def f(p, n, var):
+        r, phi, lat, edge = cap_parts(p)
+        base = pearl(p, n, var)
+        gold = np.array((1.0, 0.78, 0.32), np.float32)
+        fil = 0.5 + 0.5 * np.cos(np.hypot((phi * 8 / np.pi) % 2 - 1, (np.arcsin(np.clip(lat, 0, 1)) * 9) % 2 - 1) * 9)
+        g = mix(gold * 0.45, gold, smooth(0.25, 0.6, fil))
+        return mix(base, g, smooth(0.962, 0.975, r))
+    return f
+
+
+def m_onyx_gold(nz, seed):
+    def f(p, n, var):
+        x, y, z = p[..., 0], p[..., 1], p[..., 2]
+        phi = np.arctan2(z, x)
+        u = phi / np.pi * 4 + var * 0.3
+        v = y * 2.6
+        # نقش هندسي: معيّنات ونجوم متداخلة
+        a = np.abs(np.sin(u * np.pi + v * np.pi) * np.sin(u * np.pi - v * np.pi))
+        b = np.abs(np.cos(u * np.pi * 2) * np.cos(v * np.pi * 2))
+        lines = np.maximum(smooth(0.10, 0.02, a), smooth(0.93, 0.99, b))
+        rings = smooth(0.05, 0.0, np.abs(np.abs(y) - 0.58)) + smooth(0.03, 0.0, np.abs(np.abs(y) - 0.66))
+        cut = smooth(0.66, 0.70, np.abs(y))       # الطرفان أسودان بلا نقش
+        gold = np.clip(lines * (1 - cut) + rings, 0, 1)
+        black = mix((0.02, 0.02, 0.02), (0.07, 0.065, 0.06), nz.fbm(x * 3, y * 3, z * 3, 2))
+        return mix(black, (0.95, 0.74, 0.32), gold)
+    return f
+
+
+def m_lapis_royal(nz, seed):
+    def f(p, n, var):
+        R = rot(seed + var); q = p @ R.T
+        b = nz.fbm(q[..., 0] * 2.6, q[..., 1] * 2.6, q[..., 2] * 2.6, 4)
+        base = mix((0.04, 0.07, 0.30), (0.12, 0.20, 0.58), b)
+        sp = nz(q[..., 0] * 34 + 1, q[..., 1] * 34, q[..., 2] * 34)
+        cl = smooth(0.55, 0.75, nz.fbm(q[..., 0] * 4 + 5, q[..., 1] * 4, q[..., 2] * 4, 2))
+        base = mix(base, (0.85, 0.70, 0.30), smooth(0.86, 0.93, sp) * (0.4 + 0.6 * cl))
+        return mix(base, (0.30, 0.32, 0.40), smooth(0.7, 0.85, nz.fbm(q[..., 0] * 3 + 9, q[..., 1] * 3, q[..., 2] * 3, 2)) * 0.3)
+    return f
+
+
+def m_oud(nz, seed):
+    def f(p, n, var):
+        R = rot(seed + var); q = p @ R.T * 0.3 + p * 0.7
+        g = nz.fbm(q[..., 0] * 9, q[..., 1] * 0.8, q[..., 2] * 9, 3)
+        dark = smooth(0.5, 0.75, nz.fbm(q[..., 0] * 18 + 3, q[..., 1] * 1.5, q[..., 2] * 18, 2))
+        base = mix((0.24, 0.14, 0.08), (0.42, 0.27, 0.16), g)
+        return mix(base, (0.10, 0.06, 0.03), dark * 0.75)
+    return f
+
+
+def m_jade_green(nz, seed):
+    def f(p, n, var):
+        R = rot(seed + var); q = p @ R.T
+        c = nz.fbm(q[..., 0] * 2.4, q[..., 1] * 2.4, q[..., 2] * 2.4, 4)
+        t = rb.translucent((0.01, 0.20, 0.05), (0.06, 0.45, 0.12), (0.45, 0.85, 0.40), (p[..., 0] * 0.8, p[..., 1] * 0.8, p[..., 2]), p, nz, seed + var, clouds=0.6)
+        return t * 0.65 + mix((0.04, 0.32, 0.10), (0.18, 0.58, 0.24), c) * 0.3
+    return f
+
+
+def m_tiger(nz, seed):
+    def f(p, n, var):
+        R = rot(seed + var); q = p @ R.T
+        w = nz.fbm(q[..., 0] * 1.2, q[..., 1] * 1.2, q[..., 2] * 1.2, 3)
+        w2 = nz.fbm(q[..., 0] * 6 + 4, q[..., 1] * 1.5, q[..., 2] * 6, 2)
+        band = 0.5 + 0.5 * np.sin((q[..., 1] * 3.2 + w * 1.6 + w2 * 0.6) * np.pi)
+        sheen = np.clip(np.abs(n[..., 0] * 0.8 + n[..., 1] * 0.5), 0, 1)   # بريق يتغير مع الاتجاه
+        dark = (0.30, 0.15, 0.04); gold = (0.72, 0.47, 0.14); light = (0.96, 0.76, 0.36)
+        c = mix(dark, gold, smooth(0.15, 0.85, band))
+        return mix(c, light, smooth(0.5, 1.0, band) * sheen * 0.7)
+    return f
+
+
+def m_amber_barrel(nz, seed):
+    def f(p, n, var):
+        R = rot(seed + var); q = p @ R.T
+        w = nz.fbm(q[..., 0] * 1.4, q[..., 1] * 1.4, q[..., 2] * 1.4, 4)
+        sw = 0.5 + 0.5 * np.sin((q[..., 0] * 2.5 + q[..., 1] * 1.5 + w * 6) * np.pi)
+        c = mix((0.72, 0.34, 0.07), (0.92, 0.62, 0.20), sw)
+        return mix(c, (0.98, 0.78, 0.38), smooth(0.8, 1.0, sw) * 0.5)
+    return f
+
+
+def m_malachite(nz, seed):
+    def f(p, n, var):
+        R = rot(seed + var); q = p @ R.T
+        w = nz.fbm(q[..., 0] * 1.5, q[..., 1] * 1.5, q[..., 2] * 1.5, 3)
+        d = np.sqrt((q[..., 0] + 0.6) ** 2 + (q[..., 1] - 0.3) ** 2) + w * 0.6
+        band = 0.5 + 0.5 * np.sin(d * 26)
+        c = mix((0.01, 0.20, 0.12), (0.06, 0.48, 0.30), smooth(0.2, 0.8, band))
+        return mix(c, (0.40, 0.80, 0.62), smooth(0.88, 0.99, band) * 0.7)
+    return f
+
+
 NEW = {
     # id: شكل، مادة، لمعان، شفاف، فاصلة، ميل
     'amber_melon':   dict(shape='melon', mat=m_amber, gloss=1.0, trans=True, disc='same', tilt=0.0),
@@ -296,6 +425,14 @@ NEW = {
     'crescent':      dict(shape='crescent', mat=m_carnelian, gloss=1.0, trans=True, disc='same', tilt=0.0),
     'jade_spool':    dict(shape='spool', mat=m_jade, gloss=0.9, trans=True, disc='gold', tilt=0.32),
     'shell_pearl':   dict(shape='shell', mat=m_pearl, gloss=0.75, trans=False, disc='gold', tilt=0.0),
+    'pearl_gold':    dict(shape='capped', mat=m_pearl_gold, gloss=0.85, trans=False, disc='gold', tilt=0.0),
+    'onyx_gold':     dict(shape='barrel', mat=m_onyx_gold, gloss=0.55, trans=False, disc='gold', tilt=0.22),
+    'lapis_royal':   dict(shape='sphere', mat=m_lapis_royal, gloss=0.95, trans=False, disc='gold', tilt=0.0),
+    'oud_barrel':    dict(shape='barrel', mat=m_oud, gloss=0.45, trans=False, disc='woodred', tilt=0.22),
+    'jade_green':    dict(shape='sphere', mat=m_jade_green, gloss=1.0, trans=True, disc='silver', tilt=0.0),
+    'tiger_eye':     dict(shape='sphere', mat=m_tiger, gloss=1.0, trans=False, disc='silver', tilt=0.0),
+    'amber_barrel':  dict(shape='barrel', mat=m_amber_barrel, gloss=0.9, trans=False, disc='same', tilt=0.22),
+    'malachite':     dict(shape='sphere', mat=m_malachite, gloss=1.0, trans=False, disc='gold', tilt=0.0),
 }
 
 

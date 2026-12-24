@@ -34,6 +34,14 @@ val BEAD_STYLES = listOf(
     BeadStyle("crescent", "هلال", Color(0xFF7A1414), Color(0xFFE0604A), translucent = true, button = Color(0xFFA3201A)),
     BeadStyle("jade_spool", "يشم بكرة", Color(0xFF6B7A3A), Color(0xFFB9C98A), translucent = true, button = Color(0xFF7E8F4C)),
     BeadStyle("shell_pearl", "صدفة", Color(0xFFE3DCCB), Color(0xFFF3EBDD), button = Color(0xFFE9E1D2)),
+    BeadStyle("pearl_gold", "لؤلؤ مذهّب", Color(0xFFD9B95B), Color(0xFFF3E6BE), button = Color(0xFFE6DDCB)),
+    BeadStyle("onyx_gold", "جزع منقوش", Color(0xFFC9A24A), Color(0xFFE2C06A), button = Color(0xFF1A1A1A)),
+    BeadStyle("lapis_royal", "لازورد ملكي", Color(0xFF1E2A5A), Color(0xFF7F96E8), button = Color(0xFF1F3590)),
+    BeadStyle("oud_barrel", "عود", Color(0xFF4A3020), Color(0xFFB8875A), button = Color(0xFF4E3322)),
+    BeadStyle("jade_green", "يشم أخضر", Color(0xFF1E5A2A), Color(0xFF5CCB78), translucent = true, button = Color(0xFF1E7A36)),
+    BeadStyle("tiger_eye", "عين النمر", Color(0xFF4A2E14), Color(0xFFE0A848), button = Color(0xFF8A5A1C)),
+    BeadStyle("amber_barrel", "كهرمان برميلي", Color(0xFF5A3A1E), Color(0xFFF0A848), button = Color(0xFFC9731C)),
+    BeadStyle("malachite", "ملكيت", Color(0xFF0E4A30), Color(0xFF4FC08A), button = Color(0xFF11704A)),
 )
 
 fun beadStyle(id: String) = BEAD_STYLES.firstOrNull { it.id == id } ?: BEAD_STYLES.first()
@@ -55,6 +63,14 @@ private val RES = mapOf(
     "crescent" to intArrayOf(R.drawable.bead_crescent_0, R.drawable.bead_crescent_1, R.drawable.bead_crescent_2, R.drawable.disc_crescent, R.drawable.imam_crescent),
     "jade_spool" to intArrayOf(R.drawable.bead_jade_spool_0, R.drawable.bead_jade_spool_1, R.drawable.bead_jade_spool_2, R.drawable.disc_jade_spool, R.drawable.imam_jade_spool),
     "shell_pearl" to intArrayOf(R.drawable.bead_shell_pearl_0, R.drawable.bead_shell_pearl_1, R.drawable.bead_shell_pearl_2, R.drawable.disc_shell_pearl, R.drawable.imam_shell_pearl),
+    "pearl_gold" to intArrayOf(R.drawable.bead_pearl_gold_0, R.drawable.bead_pearl_gold_1, R.drawable.bead_pearl_gold_2, R.drawable.disc_pearl_gold, R.drawable.imam_pearl_gold),
+    "onyx_gold" to intArrayOf(R.drawable.bead_onyx_gold_0, R.drawable.bead_onyx_gold_1, R.drawable.bead_onyx_gold_2, R.drawable.disc_onyx_gold, R.drawable.imam_onyx_gold),
+    "lapis_royal" to intArrayOf(R.drawable.bead_lapis_royal_0, R.drawable.bead_lapis_royal_1, R.drawable.bead_lapis_royal_2, R.drawable.disc_lapis_royal, R.drawable.imam_lapis_royal),
+    "oud_barrel" to intArrayOf(R.drawable.bead_oud_barrel_0, R.drawable.bead_oud_barrel_1, R.drawable.bead_oud_barrel_2, R.drawable.disc_oud_barrel, R.drawable.imam_oud_barrel),
+    "jade_green" to intArrayOf(R.drawable.bead_jade_green_0, R.drawable.bead_jade_green_1, R.drawable.bead_jade_green_2, R.drawable.disc_jade_green, R.drawable.imam_jade_green),
+    "tiger_eye" to intArrayOf(R.drawable.bead_tiger_eye_0, R.drawable.bead_tiger_eye_1, R.drawable.bead_tiger_eye_2, R.drawable.disc_tiger_eye, R.drawable.imam_tiger_eye),
+    "amber_barrel" to intArrayOf(R.drawable.bead_amber_barrel_0, R.drawable.bead_amber_barrel_1, R.drawable.bead_amber_barrel_2, R.drawable.disc_amber_barrel, R.drawable.imam_amber_barrel),
+    "malachite" to intArrayOf(R.drawable.bead_malachite_0, R.drawable.bead_malachite_1, R.drawable.bead_malachite_2, R.drawable.disc_malachite, R.drawable.imam_malachite),
 )
 
 class BeadArt(val style: BeadStyle, val beads: List<ImageBitmap>, val disc: ImageBitmap, val imam: ImageBitmap)
