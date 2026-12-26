@@ -265,7 +265,12 @@ fun BeadsScreen(state: AppState, onBack: () -> Unit) {
                         Modifier
                             .width(104.dp)
                             .fillMaxHeight()
-                            .clickable { state.setBead(st.id) },
+                            // نقرة: اختيار. نقرتان أو ضغطة مطوّلة: اختيار ثم الرجوع إلى الشاشة الرئيسية
+                            .combinedClickable(
+                                onClick = { state.setBead(st.id) },
+                                onDoubleClick = { state.setBead(st.id); onBack() },
+                                onLongClick = { state.setBead(st.id); onBack() },
+                            ),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         StrandPreview(art, edge, Modifier.weight(1f).fillMaxWidth())
