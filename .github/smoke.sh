@@ -92,6 +92,7 @@ adb shell dumpsys activity services $PKG | grep -c KeyCounterService
 adb shell input tap 940 1300; sleep 2; shot 16_styles
 for i in 1 2 3 4; do adb shell input swipe 300 1300 900 1300 300; sleep 0.8; done; shot 17_styles_more
 for i in 1 2 3 4 5 6 7 8; do adb shell input swipe 300 1300 900 1300 300; sleep 0.8; done; shot 18_styles_end
+adb shell "input tap 540 1300; input tap 540 1300"; sleep 2; shot 19_after_double
 adb shell pidof $PKG || echo "APP DIED"
 adb logcat -d | grep -A20 "FATAL EXCEPTION" | head -40 > $OUT/crash.txt
 exit 0
