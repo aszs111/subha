@@ -42,6 +42,17 @@ val BEAD_STYLES = listOf(
     BeadStyle("tiger_eye", "عين النمر", Color(0xFF4A2E14), Color(0xFFE0A848), button = Color(0xFF8A5A1C)),
     BeadStyle("amber_barrel", "كهرمان برميلي", Color(0xFF5A3A1E), Color(0xFFF0A848), button = Color(0xFFC9731C)),
     BeadStyle("malachite", "ملكيت", Color(0xFF0E4A30), Color(0xFF4FC08A), button = Color(0xFF11704A)),
+    BeadStyle("tiger_purple", "عين النمر البنفسجي", Color(0xFF3A2350), Color(0xFFA88BE8), button = Color(0xFF5B3A8E)),
+    BeadStyle("obsidian", "أوبسيديان", Color(0xFF6E6E78), Color(0xFFB8B8C8), button = Color(0xFF18181C)),
+    BeadStyle("turq_african", "فيروز أفريقي", Color(0xFF2E6E72), Color(0xFF6FD6D8), button = Color(0xFF2A9A9E)),
+    BeadStyle("hematite", "هيماتيت", Color(0xFF6A6E74), Color(0xFFC8CCD2), button = Color(0xFF4A4E54)),
+    BeadStyle("onyx", "أونكس", Color(0xFF3A4058), Color(0xFF8A96C0), button = Color(0xFF121624)),
+    BeadStyle("kyanite", "كيانيت", Color(0xFF1E3070), Color(0xFF7F9EF0), button = Color(0xFF24409A)),
+    BeadStyle("agate_purple", "عقيق بنفسجي", Color(0xFF5A3A7A), Color(0xFFC9A8E8), button = Color(0xFF7E5AA8)),
+    BeadStyle("ruby", "ياقوت", Color(0xFF5A0A1A), Color(0xFFE85070), button = Color(0xFF8E1028)),
+    BeadStyle("agate_green", "عقيق أخضر", Color(0xFF1E5A40), Color(0xFF7FD0A8), button = Color(0xFF2A7A56)),
+    BeadStyle("labradorite", "لابرادوريت", Color(0xFF5A6068), Color(0xFF8FB8F0), button = Color(0xFF56606A)),
+    BeadStyle("emerald", "زمرد", Color(0xFF0E4A2E), Color(0xFF4FD08E), button = Color(0xFF137A48)),
 )
 
 fun beadStyle(id: String) = BEAD_STYLES.firstOrNull { it.id == id } ?: BEAD_STYLES.first()
@@ -71,6 +82,17 @@ private val RES = mapOf(
     "tiger_eye" to intArrayOf(R.drawable.bead_tiger_eye_0, R.drawable.bead_tiger_eye_1, R.drawable.bead_tiger_eye_2, R.drawable.disc_tiger_eye, R.drawable.imam_tiger_eye),
     "amber_barrel" to intArrayOf(R.drawable.bead_amber_barrel_0, R.drawable.bead_amber_barrel_1, R.drawable.bead_amber_barrel_2, R.drawable.disc_amber_barrel, R.drawable.imam_amber_barrel),
     "malachite" to intArrayOf(R.drawable.bead_malachite_0, R.drawable.bead_malachite_1, R.drawable.bead_malachite_2, R.drawable.disc_malachite, R.drawable.imam_malachite),
+    "tiger_purple" to intArrayOf(R.drawable.bead_tiger_purple_0, R.drawable.bead_tiger_purple_1, R.drawable.bead_tiger_purple_2, R.drawable.disc_tiger_purple, R.drawable.imam_tiger_purple),
+    "obsidian" to intArrayOf(R.drawable.bead_obsidian_0, R.drawable.bead_obsidian_1, R.drawable.bead_obsidian_2, R.drawable.disc_obsidian, R.drawable.imam_obsidian),
+    "turq_african" to intArrayOf(R.drawable.bead_turq_african_0, R.drawable.bead_turq_african_1, R.drawable.bead_turq_african_2, R.drawable.disc_turq_african, R.drawable.imam_turq_african),
+    "hematite" to intArrayOf(R.drawable.bead_hematite_0, R.drawable.bead_hematite_1, R.drawable.bead_hematite_2, R.drawable.disc_hematite, R.drawable.imam_hematite),
+    "onyx" to intArrayOf(R.drawable.bead_onyx_0, R.drawable.bead_onyx_1, R.drawable.bead_onyx_2, R.drawable.disc_onyx, R.drawable.imam_onyx),
+    "kyanite" to intArrayOf(R.drawable.bead_kyanite_0, R.drawable.bead_kyanite_1, R.drawable.bead_kyanite_2, R.drawable.disc_kyanite, R.drawable.imam_kyanite),
+    "agate_purple" to intArrayOf(R.drawable.bead_agate_purple_0, R.drawable.bead_agate_purple_1, R.drawable.bead_agate_purple_2, R.drawable.disc_agate_purple, R.drawable.imam_agate_purple),
+    "ruby" to intArrayOf(R.drawable.bead_ruby_0, R.drawable.bead_ruby_1, R.drawable.bead_ruby_2, R.drawable.disc_ruby, R.drawable.imam_ruby),
+    "agate_green" to intArrayOf(R.drawable.bead_agate_green_0, R.drawable.bead_agate_green_1, R.drawable.bead_agate_green_2, R.drawable.disc_agate_green, R.drawable.imam_agate_green),
+    "labradorite" to intArrayOf(R.drawable.bead_labradorite_0, R.drawable.bead_labradorite_1, R.drawable.bead_labradorite_2, R.drawable.disc_labradorite, R.drawable.imam_labradorite),
+    "emerald" to intArrayOf(R.drawable.bead_emerald_0, R.drawable.bead_emerald_1, R.drawable.bead_emerald_2, R.drawable.disc_emerald, R.drawable.imam_emerald),
 )
 
 class BeadArt(val style: BeadStyle, val beads: List<ImageBitmap>, val disc: ImageBitmap, val imam: ImageBitmap)

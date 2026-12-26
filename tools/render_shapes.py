@@ -415,6 +415,125 @@ def m_malachite(nz, seed):
     return f
 
 
+def _q(p, seed, var):
+    return p @ rot(seed + var).T
+
+
+def m_tiger_purple(nz, seed):
+    def f(p, n, var):
+        q = _q(p, seed, var)
+        w = nz.fbm(q[..., 0] * 1.3, q[..., 1] * 1.3, q[..., 2] * 1.3, 3)
+        band = 0.5 + 0.5 * np.sin((q[..., 1] * 3.6 + w * 2.2) * np.pi)
+        sheen = np.clip(np.abs(n[..., 0] * 0.8 + n[..., 1] * 0.5), 0, 1)
+        c = mix((0.08, 0.04, 0.16), (0.30, 0.16, 0.52), smooth(0.15, 0.85, band))
+        return mix(c, (0.55, 0.50, 1.0), smooth(0.5, 1.0, band) * sheen * 0.75)
+    return f
+
+
+def m_obsidian(nz, seed):
+    def f(p, n, var):
+        q = _q(p, seed, var)
+        band = 0.5 + 0.5 * np.sin((q[..., 1] * 7 + nz.fbm(q[..., 0] * 2, q[..., 1] * 2, q[..., 2] * 2, 2) * 3) * np.pi)
+        sheen = np.clip(np.abs(n[..., 0]) * 1.2, 0, 1)
+        return mix((0.015, 0.015, 0.02), (0.22, 0.22, 0.26), band * sheen * 0.6)
+    return f
+
+
+def m_turq_african(nz, seed):
+    def f(p, n, var):
+        q = _q(p, seed, var)
+        b = nz.fbm(q[..., 0] * 2.5, q[..., 1] * 2.5, q[..., 2] * 2.5, 4)
+        base = mix((0.24, 0.66, 0.70), (0.48, 0.86, 0.86), b)
+        spots = smooth(0.70, 0.76, nz.fbm(q[..., 0] * 7 + 3, q[..., 1] * 7, q[..., 2] * 7, 3))
+        brown = smooth(0.74, 0.80, nz.fbm(q[..., 0] * 5 + 11, q[..., 1] * 5, q[..., 2] * 5, 3))
+        base = mix(base, (0.05, 0.14, 0.17), spots * 0.9)
+        return mix(base, (0.40, 0.28, 0.16), brown * 0.8)
+    return f
+
+
+def m_hematite(nz, seed):
+    def f(p, n, var):
+        sky = smooth(-0.15, 0.35, -n[..., 1])               # انعكاس سماء معدنية: أعلى فاتح وأسفل داكن
+        rim = smooth(0.5, 0.95, 1 - n[..., 2])
+        c = mix((0.07, 0.07, 0.08), (0.62, 0.64, 0.68), sky)
+        return mix(c, (0.30, 0.31, 0.34), rim * 0.4)
+    return f
+
+
+def m_onyx(nz, seed):
+    def f(p, n, var):
+        q = _q(p, seed, var)
+        return mix((0.01, 0.012, 0.025), (0.05, 0.06, 0.11), nz.fbm(q[..., 0] * 2, q[..., 1] * 2, q[..., 2] * 2, 3))
+    return f
+
+
+def m_kyanite(nz, seed):
+    def f(p, n, var):
+        q = _q(p, seed, var)
+        fib = nz.fbm(q[..., 0] * 1.2, q[..., 1] * 10, q[..., 2] * 1.2, 4)
+        base = mix((0.05, 0.12, 0.40), (0.22, 0.40, 0.80), fib)
+        light = smooth(0.62, 0.72, nz.fbm(q[..., 0] * 1.5 + 6, q[..., 1] * 14, q[..., 2] * 1.5, 3))
+        dark = smooth(0.72, 0.78, nz.fbm(q[..., 0] * 6 + 9, q[..., 1] * 6, q[..., 2] * 6, 3))
+        base = mix(base, (0.55, 0.65, 0.88), light * 0.5)
+        return mix(base, (0.03, 0.04, 0.10), dark * 0.85)
+    return f
+
+
+def m_agate_purple(nz, seed):
+    def f(p, n, var):
+        q = _q(p, seed, var)
+        w = nz.fbm(q[..., 0] * 1.6, q[..., 1] * 1.6, q[..., 2] * 1.6, 4)
+        band = 0.5 + 0.5 * np.sin((q[..., 0] * 2 + q[..., 1] * 3 + w * 5) * np.pi)
+        c = mix((0.50, 0.36, 0.66), (0.82, 0.72, 0.92), band)
+        vein = smooth(0.70, 0.80, nz.fbm(q[..., 0] * 3 + 2, q[..., 1] * 3, q[..., 2] * 3, 3))
+        return mix(c, (0.28, 0.12, 0.42), vein * 0.8)
+    return f
+
+
+def m_ruby(nz, seed):
+    def f(p, n, var):
+        q = _q(p, seed, var)
+        t = rb.translucent((0.10, 0.0, 0.02), (0.36, 0.02, 0.07), (0.72, 0.12, 0.20), (p[..., 0] * 0.8, p[..., 1] * 0.8, p[..., 2]), p, nz, seed + var, clouds=0.5)
+        inc = smooth(0.70, 0.78, nz.fbm(q[..., 0] * 5, q[..., 1] * 5, q[..., 2] * 5, 3))
+        return mix(t, (0.10, 0.0, 0.02), inc * 0.6)
+    return f
+
+
+def m_agate_green(nz, seed):
+    def f(p, n, var):
+        q = _q(p, seed, var)
+        b = nz.fbm(q[..., 0] * 2.2, q[..., 1] * 2.2, q[..., 2] * 2.2, 4)
+        c = mix((0.06, 0.32, 0.22), (0.26, 0.58, 0.42), b)
+        white = smooth(0.62, 0.74, nz.fbm(q[..., 0] * 3 + 4, q[..., 1] * 3, q[..., 2] * 3, 3))
+        return mix(c, (0.80, 0.88, 0.84), white * 0.75)
+    return f
+
+
+def m_labradorite(nz, seed):
+    def f(p, n, var):
+        q = _q(p, seed, var)
+        b = nz.fbm(q[..., 0] * 2.5, q[..., 1] * 2.5, q[..., 2] * 2.5, 4)
+        c = mix((0.30, 0.33, 0.36), (0.58, 0.61, 0.63), b)
+        streak = smooth(0.62, 0.70, nz.fbm(q[..., 0] * 1.5, q[..., 1] * 9, q[..., 2] * 1.5, 3))
+        c = mix(c, (0.10, 0.11, 0.13), streak * 0.7)
+        patch = smooth(0.48, 0.66, nz.fbm(q[..., 0] * 1.8 + 7, q[..., 1] * 1.8, q[..., 2] * 1.8, 3))
+        view = np.clip(1.2 - np.abs(n[..., 2] - 0.55) * 1.8, 0, 1)
+        return mix(c, (0.22, 0.58, 1.0), patch * view)
+    return f
+
+
+def m_emerald(nz, seed):
+    def f(p, n, var):
+        q = _q(p, seed, var)
+        b = nz.fbm(q[..., 0] * 2.4, q[..., 1] * 2.4, q[..., 2] * 2.4, 4)
+        c = mix((0.02, 0.26, 0.15), (0.10, 0.52, 0.30), b)
+        pale = smooth(0.64, 0.74, nz.fbm(q[..., 0] * 2 + 5, q[..., 1] * 6, q[..., 2] * 2, 3))
+        dark = smooth(0.74, 0.80, nz.fbm(q[..., 0] * 7 + 1, q[..., 1] * 7, q[..., 2] * 7, 2))
+        c = mix(c, (0.66, 0.84, 0.76), pale * 0.6)
+        return mix(c, (0.01, 0.08, 0.05), dark * 0.8)
+    return f
+
+
 NEW = {
     # id: شكل، مادة، لمعان، شفاف، فاصلة، ميل
     'amber_melon':   dict(shape='melon', mat=m_amber, gloss=1.0, trans=True, disc='same', tilt=0.0),
@@ -433,6 +552,17 @@ NEW = {
     'tiger_eye':     dict(shape='sphere', mat=m_tiger, gloss=1.0, trans=False, disc='silver', tilt=0.0),
     'amber_barrel':  dict(shape='barrel', mat=m_amber_barrel, gloss=0.9, trans=False, disc='same', tilt=0.22),
     'malachite':     dict(shape='sphere', mat=m_malachite, gloss=1.0, trans=False, disc='gold', tilt=0.0),
+    'tiger_purple':  dict(shape='sphere', mat=m_tiger_purple, gloss=1.0, trans=False, disc='silver', tilt=0.0),
+    'obsidian':      dict(shape='sphere', mat=m_obsidian, gloss=1.2, trans=False, disc='silver', tilt=0.0),
+    'turq_african':  dict(shape='sphere', mat=m_turq_african, gloss=0.7, trans=False, disc='silver', tilt=0.0),
+    'hematite':      dict(shape='sphere', mat=m_hematite, gloss=1.4, trans=False, disc='silver', tilt=0.0),
+    'onyx':          dict(shape='sphere', mat=m_onyx, gloss=1.1, trans=False, disc='silver', tilt=0.0),
+    'kyanite':       dict(shape='sphere', mat=m_kyanite, gloss=0.9, trans=False, disc='gold', tilt=0.0),
+    'agate_purple':  dict(shape='sphere', mat=m_agate_purple, gloss=0.9, trans=False, disc='silver', tilt=0.0),
+    'ruby':          dict(shape='sphere', mat=m_ruby, gloss=1.0, trans=False, disc='gold', tilt=0.0),
+    'agate_green':   dict(shape='sphere', mat=m_agate_green, gloss=0.9, trans=False, disc='silver', tilt=0.0),
+    'labradorite':   dict(shape='sphere', mat=m_labradorite, gloss=0.9, trans=False, disc='silver', tilt=0.0),
+    'emerald':       dict(shape='sphere', mat=m_emerald, gloss=1.0, trans=False, disc='gold', tilt=0.0),
 }
 
 
