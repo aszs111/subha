@@ -56,6 +56,9 @@ val BEAD_STYLES = listOf(
     BeadStyle("billiard", "بلياردو عنابي", Color(0xFFB8323A), Color(0xFFE8C9A0), button = Color(0xFF9E2A32)),
     BeadStyle("sorental", "سورينتال", Color(0xFFC9842A), Color(0xFF6FB8C0), button = Color(0xFF1A1414)),
     BeadStyle("faturan_green", "فاتوران فيروزي", Color(0xFFC9A23A), Color(0xFFD8B878), button = Color(0xFF8A7A48)),
+    BeadStyle("bowling_blue", "بولينج أزرق", Color(0xFFC8323A), Color(0xFF6FB0F0), button = Color(0xFF1E66C0)),
+    BeadStyle("rainbow_wood", "خشب الكافور الملوّن", Color(0xFFD9C080), Color(0xFF8FD060), button = Color(0xFFB83A1E)),
+    BeadStyle("faturan_apricot", "فاتوران مشمشي", Color(0xFFE8D8C8), Color(0xFFF59070), button = Color(0xFFD8502A)),
 )
 
 fun beadStyle(id: String) = BEAD_STYLES.firstOrNull { it.id == id } ?: BEAD_STYLES.first()
@@ -99,6 +102,9 @@ private val RES = mapOf(
     "billiard" to intArrayOf(R.drawable.bead_billiard_0, R.drawable.bead_billiard_1, R.drawable.bead_billiard_2, R.drawable.disc_billiard, R.drawable.imam_billiard),
     "sorental" to intArrayOf(R.drawable.bead_sorental_0, R.drawable.bead_sorental_1, R.drawable.bead_sorental_2, R.drawable.disc_sorental, R.drawable.imam_sorental),
     "faturan_green" to intArrayOf(R.drawable.bead_faturan_green_0, R.drawable.bead_faturan_green_1, R.drawable.bead_faturan_green_2, R.drawable.disc_faturan_green, R.drawable.imam_faturan_green),
+    "bowling_blue" to intArrayOf(R.drawable.bead_bowling_blue_0, R.drawable.bead_bowling_blue_1, R.drawable.bead_bowling_blue_2, R.drawable.disc_bowling_blue, R.drawable.imam_bowling_blue),
+    "rainbow_wood" to intArrayOf(R.drawable.bead_rainbow_wood_0, R.drawable.bead_rainbow_wood_1, R.drawable.bead_rainbow_wood_2, R.drawable.disc_rainbow_wood, R.drawable.imam_rainbow_wood),
+    "faturan_apricot" to intArrayOf(R.drawable.bead_faturan_apricot_0, R.drawable.bead_faturan_apricot_1, R.drawable.bead_faturan_apricot_2, R.drawable.disc_faturan_apricot, R.drawable.imam_faturan_apricot),
 )
 
 class BeadArt(val style: BeadStyle, val beads: List<ImageBitmap>, val disc: ImageBitmap, val imam: ImageBitmap)

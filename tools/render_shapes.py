@@ -578,6 +578,43 @@ def m_faturan_green(nz, seed):
     return f
 
 
+def m_bowling_blue(nz, seed):
+    def f(p, n, var):
+        q = _q(p, seed, var)
+        return mix((0.08, 0.36, 0.72), (0.16, 0.48, 0.84), nz.fbm(q[..., 0] * 2, q[..., 1] * 2, q[..., 2] * 2, 2))
+    return f
+
+
+def m_rainbow_wood(nz, seed):
+    """خشب كافور ملوّن بطبقات: أحمر وأخضر وبني داكن، حلقات حول محور مائل."""
+    def f(p, n, var):
+        a = 0.5 + var * 0.35
+        ax = np.array([np.sin(a) * 0.55, np.cos(a) * 0.35, 0.76], np.float32)
+        ax /= np.linalg.norm(ax)
+        d = p @ ax
+        w = nz.fbm(p[..., 0] * 1.5, p[..., 1] * 1.5, p[..., 2] * 1.5, 3) * 0.25
+        t = (d + w * 0.5) * 17
+        k = np.floor(t) % 3
+        fr = t - np.floor(t)
+        red = np.array((0.78, 0.20, 0.10), np.float32); green = np.array((0.42, 0.62, 0.18), np.float32); dark = np.array((0.16, 0.10, 0.06), np.float32)
+        c = np.where((k == 0)[..., None], red, np.where((k == 1)[..., None], green, dark))
+        grain = nz.fbm(p[..., 0] * 30, p[..., 1] * 30, p[..., 2] * 30, 2)
+        c = c * (0.85 + 0.3 * grain[..., None])
+        edge = smooth(0.0, 0.08, fr) * smooth(1.0, 0.92, fr)
+        return c * (0.6 + 0.4 * edge[..., None])
+    return f
+
+
+def m_faturan_apricot(nz, seed):
+    def f(p, n, var):
+        q = _q(p, seed, var)
+        w = nz.fbm(q[..., 0] * 1.3, q[..., 1] * 1.3, q[..., 2] * 1.3, 4)
+        sw = 0.5 + 0.5 * np.sin((q[..., 0] * 3 + q[..., 1] * 2 + w * 7) * np.pi)
+        c = mix((0.78, 0.22, 0.10), (0.92, 0.40, 0.20), w)
+        return mix(c, (1.0, 0.66, 0.48), smooth(0.7, 1.0, sw) * 0.65)
+    return f
+
+
 NEW = {
     # id: شكل، مادة، لمعان، شفاف، فاصلة، ميل
     'amber_melon':   dict(shape='melon', mat=m_amber, gloss=1.0, trans=True, disc='same', tilt=0.0),
@@ -610,6 +647,9 @@ NEW = {
     'billiard':      dict(shape='sphere', mat=m_billiard, gloss=1.0, trans=False, disc='same', tilt=0.0),
     'sorental':      dict(shape='sphere', mat=m_sorental, gloss=1.2, trans=False, disc='same', tilt=0.0),
     'faturan_green': dict(shape='sphere', mat=m_faturan_green, gloss=0.9, trans=False, disc='same', tilt=0.0),
+    'bowling_blue':  dict(shape='sphere', mat=m_bowling_blue, gloss=1.1, trans=False, disc='same', tilt=0.0),
+    'rainbow_wood':  dict(shape='sphere', mat=m_rainbow_wood, gloss=1.0, trans=False, disc='same', tilt=0.0),
+    'faturan_apricot': dict(shape='sphere', mat=m_faturan_apricot, gloss=1.0, trans=False, disc='same', tilt=0.0),
 }
 
 
