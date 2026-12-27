@@ -615,6 +615,37 @@ def m_faturan_apricot(nz, seed):
     return f
 
 
+def m_yusr_inlay(nz, seed):
+    """يسر مطعّم: أسود بنقاط فضية كثيفة، وفيه رقع كهرمان في وسط كل منها حبة لازورد أو مرجان."""
+    t = 1 / np.sqrt(3)
+    dirs0 = np.array([[t, t, t], [t, -t, -t], [-t, t, -t], [-t, -t, t]], np.float32)
+    def f(p, n, var):
+        R = rot(seed + var * 7)
+        dirs = dirs0 @ R.T
+        u = p / (np.linalg.norm(p, axis=-1, keepdims=True) + 1e-6)
+        dots = u @ dirs.T                       # (…,4)
+        k = np.argmax(dots, -1)
+        best = np.max(dots, -1)
+        w = nz.fbm(u[..., 0] * 3, u[..., 1] * 3, u[..., 2] * 3, 2) * 0.05
+        patch = smooth(0.80, 0.82, best + w)
+        rim = smooth(0.77, 0.79, best + w) - patch
+        stone = smooth(0.952, 0.96, best)
+        # نقاط الفضة
+        a = 78
+        jit = nz.fbm(u[..., 0] * 9, u[..., 1] * 9, u[..., 2] * 9, 2) * 1.5
+        sd = np.sin(u[..., 0] * a + jit) * np.sin(u[..., 1] * a + jit) * np.sin(u[..., 2] * a)
+        silver = smooth(0.50, 0.68, np.abs(sd))
+        black = mix((0.02, 0.02, 0.02), (0.06, 0.05, 0.045), nz.fbm(p[..., 0] * 3, p[..., 1] * 3, p[..., 2] * 3, 2))
+        c = mix(black, (0.82, 0.82, 0.84), silver * 0.9)
+        amb = mix((0.80, 0.42, 0.06), (0.95, 0.66, 0.18), nz.fbm(p[..., 0] * 4, p[..., 1] * 4, p[..., 2] * 4, 3))
+        c = mix(c, (0.03, 0.03, 0.03), rim)
+        c = mix(c, amb, patch)
+        blue = np.array((0.10, 0.20, 0.62), np.float32); red = np.array((0.78, 0.12, 0.10), np.float32)
+        gem = np.where(((k + var) % 2 == 0)[..., None], blue, red)
+        return mix(c, gem, stone)
+    return f
+
+
 NEW = {
     # id: شكل، مادة، لمعان، شفاف، فاصلة، ميل
     'amber_melon':   dict(shape='melon', mat=m_amber, gloss=1.0, trans=True, disc='same', tilt=0.0),
@@ -650,6 +681,7 @@ NEW = {
     'bowling_blue':  dict(shape='sphere', mat=m_bowling_blue, gloss=1.1, trans=False, disc='same', tilt=0.0),
     'rainbow_wood':  dict(shape='sphere', mat=m_rainbow_wood, gloss=1.0, trans=False, disc='same', tilt=0.0),
     'faturan_apricot': dict(shape='sphere', mat=m_faturan_apricot, gloss=1.0, trans=False, disc='same', tilt=0.0),
+    'yusr_inlay':    dict(shape='sphere', mat=m_yusr_inlay, gloss=1.0, trans=False, disc='same', tilt=0.0),
 }
 
 

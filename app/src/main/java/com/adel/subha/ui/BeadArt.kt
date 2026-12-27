@@ -59,6 +59,7 @@ val BEAD_STYLES = listOf(
     BeadStyle("bowling_blue", "بولينج أزرق", Color(0xFFC8323A), Color(0xFF6FB0F0), button = Color(0xFF1E66C0)),
     BeadStyle("rainbow_wood", "خشب الكافور الملوّن", Color(0xFFD9C080), Color(0xFF8FD060), button = Color(0xFFB83A1E)),
     BeadStyle("faturan_apricot", "فاتوران مشمشي", Color(0xFFE8D8C8), Color(0xFFF59070), button = Color(0xFFD8502A)),
+    BeadStyle("yusr_inlay", "يُسر مطعّم", Color(0xFF2A2A2A), Color(0xFFE8A030), button = Color(0xFF1A1A1A)),
 )
 
 fun beadStyle(id: String) = BEAD_STYLES.firstOrNull { it.id == id } ?: BEAD_STYLES.first()
@@ -105,6 +106,7 @@ private val RES = mapOf(
     "bowling_blue" to intArrayOf(R.drawable.bead_bowling_blue_0, R.drawable.bead_bowling_blue_1, R.drawable.bead_bowling_blue_2, R.drawable.disc_bowling_blue, R.drawable.imam_bowling_blue),
     "rainbow_wood" to intArrayOf(R.drawable.bead_rainbow_wood_0, R.drawable.bead_rainbow_wood_1, R.drawable.bead_rainbow_wood_2, R.drawable.disc_rainbow_wood, R.drawable.imam_rainbow_wood),
     "faturan_apricot" to intArrayOf(R.drawable.bead_faturan_apricot_0, R.drawable.bead_faturan_apricot_1, R.drawable.bead_faturan_apricot_2, R.drawable.disc_faturan_apricot, R.drawable.imam_faturan_apricot),
+    "yusr_inlay" to intArrayOf(R.drawable.bead_yusr_inlay_0, R.drawable.bead_yusr_inlay_1, R.drawable.bead_yusr_inlay_2, R.drawable.disc_yusr_inlay, R.drawable.imam_yusr_inlay),
 )
 
 class BeadArt(val style: BeadStyle, val beads: List<ImageBitmap>, val disc: ImageBitmap, val imam: ImageBitmap)
