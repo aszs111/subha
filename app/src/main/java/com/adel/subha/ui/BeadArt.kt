@@ -53,6 +53,9 @@ val BEAD_STYLES = listOf(
     BeadStyle("agate_green", "عقيق أخضر", Color(0xFF1E5A40), Color(0xFF7FD0A8), button = Color(0xFF2A7A56)),
     BeadStyle("labradorite", "لابرادوريت", Color(0xFF5A6068), Color(0xFF8FB8F0), button = Color(0xFF56606A)),
     BeadStyle("emerald", "زمرد", Color(0xFF0E4A2E), Color(0xFF4FD08E), button = Color(0xFF137A48)),
+    BeadStyle("billiard", "بلياردو عنابي", Color(0xFFB8323A), Color(0xFFE8C9A0), button = Color(0xFF9E2A32)),
+    BeadStyle("sorental", "سورينتال", Color(0xFFC9842A), Color(0xFF6FB8C0), button = Color(0xFF1A1414)),
+    BeadStyle("faturan_green", "فاتوران فيروزي", Color(0xFFC9A23A), Color(0xFFD8B878), button = Color(0xFF8A7A48)),
 )
 
 fun beadStyle(id: String) = BEAD_STYLES.firstOrNull { it.id == id } ?: BEAD_STYLES.first()
@@ -93,6 +96,9 @@ private val RES = mapOf(
     "agate_green" to intArrayOf(R.drawable.bead_agate_green_0, R.drawable.bead_agate_green_1, R.drawable.bead_agate_green_2, R.drawable.disc_agate_green, R.drawable.imam_agate_green),
     "labradorite" to intArrayOf(R.drawable.bead_labradorite_0, R.drawable.bead_labradorite_1, R.drawable.bead_labradorite_2, R.drawable.disc_labradorite, R.drawable.imam_labradorite),
     "emerald" to intArrayOf(R.drawable.bead_emerald_0, R.drawable.bead_emerald_1, R.drawable.bead_emerald_2, R.drawable.disc_emerald, R.drawable.imam_emerald),
+    "billiard" to intArrayOf(R.drawable.bead_billiard_0, R.drawable.bead_billiard_1, R.drawable.bead_billiard_2, R.drawable.disc_billiard, R.drawable.imam_billiard),
+    "sorental" to intArrayOf(R.drawable.bead_sorental_0, R.drawable.bead_sorental_1, R.drawable.bead_sorental_2, R.drawable.disc_sorental, R.drawable.imam_sorental),
+    "faturan_green" to intArrayOf(R.drawable.bead_faturan_green_0, R.drawable.bead_faturan_green_1, R.drawable.bead_faturan_green_2, R.drawable.disc_faturan_green, R.drawable.imam_faturan_green),
 )
 
 class BeadArt(val style: BeadStyle, val beads: List<ImageBitmap>, val disc: ImageBitmap, val imam: ImageBitmap)

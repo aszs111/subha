@@ -534,6 +534,50 @@ def m_emerald(nz, seed):
     return f
 
 
+def m_billiard(nz, seed):
+    """بلياردو عنابي وكريمي: الخرزة الأولى نصفان، والثانية عنابية، والثالثة كريمية بحزام عنابي."""
+    def f(p, n, var):
+        q = _q(p, seed, 0)
+        g = nz.fbm(q[..., 0] * 3, q[..., 1] * 3, q[..., 2] * 3, 2)
+        red = mix((0.50, 0.12, 0.14), (0.66, 0.22, 0.24), g)
+        cream = mix((0.90, 0.84, 0.66), (0.98, 0.94, 0.80), g)
+        x, y, z = p[..., 0], p[..., 1], p[..., 2]
+        if var == 1:
+            return red
+        if var == 0:
+            split = smooth(-0.02, 0.02, x * 0.85 + y * 0.5)
+        else:
+            split = 1 - smooth(0.30, 0.34, np.abs(y * 0.9 - x * 0.35))
+        return mix(cream, red, split)
+    return f
+
+
+def m_sorental(nz, seed):
+    def f(p, n, var):
+        q = _q(p, seed, var)
+        w = nz.fbm(q[..., 0] * 1.4, q[..., 1] * 1.4, q[..., 2] * 1.4, 4)
+        teal = smooth(0.52, 0.70, nz.fbm(q[..., 0] * 1.8 + 3, q[..., 1] * 1.8, q[..., 2] * 1.8, 4))
+        c = mix((0.04, 0.02, 0.02), (0.10, 0.05, 0.04), w)
+        c = mix(c, (0.04, 0.22, 0.26), teal * 0.9)
+        vn = nz.fbm(q[..., 0] * 2.2 + 21, q[..., 1] * 2.2, q[..., 2] * 2.2, 4)
+        vein = smooth(0.93, 0.985, 1 - np.abs(vn - 0.5) * 2) * smooth(0.45, 0.65, teal + 0.3)
+        return mix(c, (0.86, 0.76, 0.56), vein)
+    return f
+
+
+def m_faturan_green(nz, seed):
+    def f(p, n, var):
+        q = _q(p, seed, var)
+        b = nz.fbm(q[..., 0] * 1.6, q[..., 1] * 1.6, q[..., 2] * 1.6, 4)
+        c = mix((0.48, 0.48, 0.32), (0.70, 0.70, 0.54), b)
+        w = nz.fbm(q[..., 0] * 1.2 + 9, q[..., 1] * 1.2, q[..., 2] * 1.2, 3)
+        swirl = smooth(0.46, 0.66, nz.fbm(q[..., 0] * 2.5 + w * 2, q[..., 1] * 2.5, q[..., 2] * 2.5, 4))
+        c = mix(c, (0.74, 0.50, 0.18), swirl * 0.9)
+        core = smooth(0.72, 0.85, nz.fbm(q[..., 0] * 3 + 5, q[..., 1] * 3, q[..., 2] * 3, 3))
+        return mix(c, (0.55, 0.30, 0.10), core * swirl * 0.8)
+    return f
+
+
 NEW = {
     # id: شكل، مادة، لمعان، شفاف، فاصلة، ميل
     'amber_melon':   dict(shape='melon', mat=m_amber, gloss=1.0, trans=True, disc='same', tilt=0.0),
@@ -563,6 +607,9 @@ NEW = {
     'agate_green':   dict(shape='sphere', mat=m_agate_green, gloss=0.9, trans=False, disc='silver', tilt=0.0),
     'labradorite':   dict(shape='sphere', mat=m_labradorite, gloss=0.9, trans=False, disc='silver', tilt=0.0),
     'emerald':       dict(shape='sphere', mat=m_emerald, gloss=1.0, trans=False, disc='gold', tilt=0.0),
+    'billiard':      dict(shape='sphere', mat=m_billiard, gloss=1.0, trans=False, disc='same', tilt=0.0),
+    'sorental':      dict(shape='sphere', mat=m_sorental, gloss=1.2, trans=False, disc='same', tilt=0.0),
+    'faturan_green': dict(shape='sphere', mat=m_faturan_green, gloss=0.9, trans=False, disc='same', tilt=0.0),
 }
 
 
