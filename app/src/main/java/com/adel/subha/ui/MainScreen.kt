@@ -96,6 +96,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.StrokeCap
@@ -279,7 +284,9 @@ fun MainScreen(state: AppState, fb: Feedback, onAdhkar: () -> Unit, onBeads: () 
             }
             // زر النقر الكبير بلون الخرز في الزاوية اليسرى السفلى
             TapButton(
+                art.style.id,
                 art.style.button,
+                count = state.current.count,
                 onTap = { controller.tap() },
                 onLongPress = {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -499,27 +506,61 @@ private fun Diamonds(filled: Int, color: Color) {
     }
 }
 
+/** صور دوران خرزة زر العدّ: شريط من SPIN_FRAMES لقطة مربعة لكل نوع خرز (spin_<النوع>.webp). */
+private const val SPIN_FRAMES = 16
+private val spinCache = HashMap<String, ImageBitmap?>()
+
 @Composable
-private fun TapButton(color: Color, onTap: () -> Unit, onLongPress: () -> Unit, modifier: Modifier = Modifier) {
+private fun rememberSpin(styleId: String): ImageBitmap? {
+    val ctx = LocalContext.current
+    return remember(styleId) {
+        spinCache.getOrPut(styleId) {
+            val id = ctx.resources.getIdentifier("spin_$styleId", "drawable", ctx.packageName)
+            if (id == 0) null else runCatching {
+                android.graphics.BitmapFactory.decodeResource(ctx.resources, id, android.graphics.BitmapFactory.Options().apply { inScaled = false }).asImageBitmap()
+            }.getOrNull()
+        }
+    }
+}
+
+/** زر العدّ: خرزة بشكل الخرز المختار. النقر يعدّ ويديرها قليلًا، والسحب أفقيًّا يديرها بيدك، والضغط المطوّل يصفّر. */
+@Composable
+private fun TapButton(styleId: String, color: Color, count: Int, onTap: () -> Unit, onLongPress: () -> Unit, modifier: Modifier = Modifier) {
     val press = remember { Animatable(1f) }
+    val spin = remember { Animatable(0f) }          // بوحدة اللقطات
     val scope = rememberCoroutineScope()
     val tapCb by rememberUpdatedState(onTap)
     val longCb by rememberUpdatedState(onLongPress)
+    val strip = rememberSpin(styleId)
+    // كل زيادة في العدد (بالنقر أو بالخرز أو بالصوت أو بأزرار الصوت) تدير الخرزة ثُمن دورة
+    var lastCount by remember { mutableStateOf(count) }
+    LaunchedEffect(count) {
+        if (count > lastCount) spin.animateTo(spin.targetValue + SPIN_FRAMES / 8f, tween(260))
+        lastCount = count
+    }
     Box(
         modifier
-            .size(112.dp)
+            .size(118.dp)
             .scale(press.value)
-            .shadow(14.dp, CircleShape, ambientColor = color, spotColor = color)
-            .clip(CircleShape)
-            .background(
-                Brush.radialGradient(
-                    0f to lerp(color, Color.White, 0.45f),
-                    0.45f to color,
-                    1f to lerp(color, Color.Black, 0.55f),
-                    center = Offset(110f, 90f), radius = 380f,
-                )
-            )
-            .border(1.5.dp, lerp(color, Color.White, 0.5f).copy(alpha = 0.6f), CircleShape)
+            .pointerInput(Unit) {
+                var vel = 0f
+                var lastT = 0L
+                detectHorizontalDragGestures(
+                    onDragStart = { scope.launch { spin.stop() }; vel = 0f; lastT = System.nanoTime() },
+                    onDragEnd = {
+                        val v = vel
+                        scope.launch { spin.animateDecay(v, androidx.compose.animation.core.exponentialDecay(frictionMultiplier = 1.6f)) }
+                    },
+                ) { change, dx ->
+                    change.consume()
+                    val df = -dx / size.width * SPIN_FRAMES * 0.5f          // عرض الزر كله = نصف دورة
+                    val now = System.nanoTime()
+                    val dt = ((now - lastT) / 1e9f).coerceAtLeast(0.004f)
+                    vel = 0.6f * vel + 0.4f * (df / dt)
+                    lastT = now
+                    scope.launch { spin.snapTo(spin.value + df) }
+                }
+            }
             .pointerInput(Unit) {
                 detectTapGestures(
                     onPress = {
@@ -531,14 +572,27 @@ private fun TapButton(color: Color, onTap: () -> Unit, onLongPress: () -> Unit, 
                     onLongPress = { longCb() },
                 )
             }
-            .semantics { contentDescription = "تسبيحة (اضغط مطولًا للتصفير)" },
+            .semantics { contentDescription = "تسبيحة (اضغط مطولًا للتصفير، واسحب أفقيًّا لتديرها)" },
     ) {
-        // لمعة
         Canvas(Modifier.fillMaxSize()) {
+            // ظل ناعم تحت الخرزة
             drawOval(
-                Brush.radialGradient(listOf(Color.White.copy(alpha = 0.55f), Color.Transparent), center = Offset(size.width * 0.34f, size.height * 0.26f), radius = size.width * 0.28f),
-                topLeft = Offset(size.width * 0.12f, size.height * 0.10f), size = Size(size.width * 0.44f, size.height * 0.30f),
+                Brush.radialGradient(listOf(Color.Black.copy(alpha = 0.55f), Color.Transparent), center = Offset(size.width / 2, size.height * 0.93f), radius = size.width * 0.42f),
+                topLeft = Offset(size.width * 0.12f, size.height * 0.84f), size = Size(size.width * 0.76f, size.height * 0.16f),
             )
+            val img = strip
+            if (img == null) {
+                drawCircle(Brush.radialGradient(listOf(lerp(color, Color.White, 0.45f), color, lerp(color, Color.Black, 0.55f)), center = Offset(size.width * 0.35f, size.height * 0.3f), radius = size.width * 0.9f))
+            } else {
+                val fs = img.height
+                val f = ((kotlin.math.floor(spin.value).toInt() % SPIN_FRAMES) + SPIN_FRAMES) % SPIN_FRAMES
+                drawImage(
+                    img,
+                    srcOffset = IntOffset(f * fs, 0), srcSize = IntSize(fs, fs),
+                    dstOffset = IntOffset(0, 0), dstSize = IntSize(size.width.toInt(), size.height.toInt()),
+                    filterQuality = FilterQuality.High,
+                )
+            }
         }
     }
 }
