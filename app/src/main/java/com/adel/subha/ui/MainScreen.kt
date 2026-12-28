@@ -292,13 +292,7 @@ fun MainScreen(state: AppState, fb: Feedback, onAdhkar: () -> Unit, onBeads: () 
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     doReset()
                 },
-                modifier = Modifier.align(Alignment.BottomEnd).windowInsetsPadding(WindowInsets.safeDrawing).padding(end = 26.dp, bottom = 62.dp).tipTarget("tap"),
-            )
-            // زر الميكروفون بجوار زر النقر
-            MicButton(
-                on = listening, level = level, reject = reject.value, color = art.style.button,
-                onClick = { toggleVoice() },
-                modifier = Modifier.align(Alignment.BottomEnd).windowInsetsPadding(WindowInsets.safeDrawing).padding(end = 150.dp, bottom = 60.dp).tipTarget("mic"),
+                modifier = Modifier.align(Alignment.BottomEnd).windowInsetsPadding(WindowInsets.safeDrawing).padding(end = 84.dp, bottom = 50.dp).tipTarget("tap"),
             )
             // زر حفظ موضع الوقوف واستئنافه، في الطرف الأيسر فوق زر العدّ
             SaveButton(
@@ -306,12 +300,6 @@ fun MainScreen(state: AppState, fb: Feedback, onAdhkar: () -> Unit, onBeads: () 
                 badge = state.saved.size,
                 onClick = { showSaved = true },
                 modifier = Modifier.align(Alignment.BottomEnd).windowInsetsPadding(WindowInsets.safeDrawing).padding(end = 18.dp, bottom = 205.dp).tipTarget("save"),
-            )
-            // زر التراجع فوق الميكروفون، والاثنان بجانب زر العدّ الكبير
-            UndoButton(
-                color = art.style.button,
-                onClick = { if (state.undo()) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) },
-                modifier = Modifier.align(Alignment.BottomEnd).windowInsetsPadding(WindowInsets.safeDrawing).padding(end = 150.dp, bottom = 120.dp).tipTarget("undo"),
             )
             }
         }
@@ -540,7 +528,7 @@ private fun TapButton(styleId: String, color: Color, count: Int, onTap: () -> Un
     }
     Box(
         modifier
-            .size(118.dp)
+            .size(160.dp)
             .scale(press.value)
             .pointerInput(Unit) {
                 var vel = 0f

@@ -90,7 +90,7 @@ tap_text "إيقاف العدّ بزرَّي الصوت"; sleep 2; shot 15_keys_
 adb shell dumpsys activity services $PKG | grep -c KeyCounterService
 # زر العدّ الدوّار: سحب أفقي يديره ولا يعدّ
 shot 15a_before_spin
-adb shell input swipe 300 1960 120 1960 200; sleep 1.5; shot 15b_after_spin
+adb shell input swipe 600 1930 260 1930 200; sleep 1.5; shot 15b_after_spin
 # أشكال الخرز الجديدة
 adb shell input tap 940 1300; sleep 2; shot 16_styles
 for i in 1 2 3 4; do adb shell input swipe 300 1300 900 1300 300; sleep 0.8; done; shot 17_styles_more
