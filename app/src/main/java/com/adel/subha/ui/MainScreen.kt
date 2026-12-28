@@ -282,24 +282,29 @@ fun MainScreen(state: AppState, fb: Feedback, onAdhkar: () -> Unit, onBeads: () 
                     modifier = Modifier.weight(1f).fillMaxHeight(),
                 )
             }
-            // زر النقر الكبير بلون الخرز في الزاوية اليسرى السفلى
-            TapButton(
-                art.style.id,
-                art.style.button,
-                count = state.current.count,
-                onTap = { controller.tap() },
-                onLongPress = {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    doReset()
-                },
-                modifier = Modifier.align(Alignment.BottomEnd).windowInsetsPadding(WindowInsets.safeDrawing).padding(end = 84.dp, bottom = 50.dp).tipTarget("tap"),
-            )
+            // زر النقر الكبير: خرزة في وسط عمود الذكر والعدّ (يسار الخيط)، على استقامة دائرة العدّ
+            Box(
+                Modifier.align(Alignment.BottomEnd).fillMaxWidth(0.60f).windowInsetsPadding(WindowInsets.safeDrawing).padding(end = 16.dp, bottom = 50.dp),
+                contentAlignment = Alignment.BottomCenter,
+            ) {
+                TapButton(
+                    art.style.id,
+                    art.style.button,
+                    count = state.current.count,
+                    onTap = { controller.tap() },
+                    onLongPress = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        doReset()
+                    },
+                    modifier = Modifier.tipTarget("tap"),
+                )
+            }
             // زر حفظ موضع الوقوف واستئنافه، في الطرف الأيسر فوق زر العدّ
             SaveButton(
                 color = art.style.button,
                 badge = state.saved.size,
                 onClick = { showSaved = true },
-                modifier = Modifier.align(Alignment.BottomEnd).windowInsetsPadding(WindowInsets.safeDrawing).padding(end = 18.dp, bottom = 205.dp).tipTarget("save"),
+                modifier = Modifier.align(Alignment.BottomEnd).windowInsetsPadding(WindowInsets.safeDrawing).padding(end = 14.dp, bottom = 215.dp).tipTarget("save"),
             )
             }
         }
