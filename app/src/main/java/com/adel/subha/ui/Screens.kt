@@ -153,14 +153,6 @@ fun AdhkarScreen(state: AppState, onBack: () -> Unit) {
                                 style = MaterialTheme.typography.bodyMedium, color = GoldPale.copy(alpha = 0.7f),
                             )
                         }
-                        val hasVoice = remember(state.voiceRev, d.id) { state.voices.has(d.id) }
-                        IconButton(onClick = { enrolling = d }) {
-                            Icon(
-                                if (hasVoice) Icons.Default.Mic else Icons.Default.MicNone,
-                                contentDescription = if (hasVoice) "بصمة الصوت مسجّلة" else "تسجيل بصمة الصوت",
-                                tint = if (hasVoice) Gold else GoldPale.copy(alpha = 0.5f),
-                            )
-                        }
                         IconButton(onClick = { editing = d }) { Icon(Icons.Default.Edit, contentDescription = "تعديل", tint = GoldPale) }
                     }
                 }
@@ -323,34 +315,6 @@ fun SettingsScreen(state: AppState, onBack: () -> Unit, onBeads: () -> Unit, onA
                 else { state.changeVolumeKeys(true); com.adel.subha.keys.VolumeKeys.start(ctx) }
             }
             SwitchRow("تأرجح الخيط مع ميل الجوال", "يتدلى الخيط ويتأرجح كالمسبحة الحقيقية", state.sway, state::changeSway)
-
-            Section("العدّ بالصوت (بصمة صوتك)")
-            Text(
-                "سجّل كل ذكر بصوتك ثلاث مرات (زر الميكروفون في قائمة الأذكار)، ثم اضغط زر الميكروفون في الشاشة الرئيسية وقل الذكر: " +
-                    "تسقط خرزة كلما طابق نطقُك البصمة، ولا يستجيب لغيره. وكلما سجّلتَ أذكارًا أكثر زاد التمييز بينها. " +
-                    "يعمل على الجهاز دون إنترنت ولا يحفظ تسجيلاتك الصوتية، بل بصمتها فقط.",
-                Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
-                style = MaterialTheme.typography.bodyMedium, color = GoldPale.copy(alpha = 0.75f),
-            )
-            val hasVoice = remember(state.voiceRev, d.id) { state.voices.has(d.id) }
-            var enrollHere by remember { mutableStateOf(false) }
-            Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { enrollHere = true }) {
-                    Text(if (hasVoice) "إعادة تسجيل بصمة «${d.text.take(24)}»" else "تسجيل بصمة «${d.text.take(24)}»")
-                }
-                if (hasVoice) TextButton(onClick = { state.deleteVoice(d.id) }) { Text("حذف", color = MaterialTheme.colorScheme.error) }
-            }
-            if (enrollHere) EnrollDialog(state, d) { enrollHere = false }
-            LabeledSlider("حساسية الميكروفون", "منخفضة", "عالية", state.voiceSensitivity) { state.changeVoiceSensitivity(it) }
-            Text(
-                "ارفعها إن كان صوتك خافتًا أو الجوال بعيدًا، واخفضها في المكان المزعج.",
-                Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.bodySmall, color = Cream.copy(alpha = 0.5f),
-            )
-            LabeledSlider("دقة التمييز", "متساهل", "صارم", state.matchStrict) { state.changeMatchStrict(it) }
-            Text(
-                "إن رفض نطقك الصحيح أحيانًا فاجعله أكثر تساهلًا، وإن استجاب لكلام آخر فاجعله أشد صرامة.",
-                Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.bodySmall, color = Cream.copy(alpha = 0.5f),
-            )
 
             Section("الخطة")
             Column(Modifier.padding(horizontal = 20.dp)) {
