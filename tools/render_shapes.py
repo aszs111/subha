@@ -646,6 +646,24 @@ def m_yusr_inlay(nz, seed):
     return f
 
 
+def m_blue_gold_resin(nz, seed):
+    """راتنج شفاف: كحلي عميق تتخلله خيوط ودوّامات صفراء كهرمانية ومناطق صافية."""
+    def f(p, n, var):
+        q = _q(p, seed, var)
+        w = nz.fbm(q[..., 0] * 1.2, q[..., 1] * 1.2, q[..., 2] * 1.2, 3)
+        depth = np.clip(p[..., 2], 0, 1)
+        base = mix((0.01, 0.015, 0.07), (0.05, 0.08, 0.32), nz.fbm(q[..., 0] * 1.8, q[..., 1] * 1.8, q[..., 2] * 1.8, 3))
+        base = mix(base, (0.10, 0.18, 0.55), smooth(0.6, 0.8, nz.fbm(q[..., 0] * 3 + 4, q[..., 1] * 3, q[..., 2] * 3, 3)) * 0.6)
+        r = nz.fbm(q[..., 0] * 2.0 + w * 2.2 + 7, q[..., 1] * 2.0, q[..., 2] * 2.0, 4)
+        wisp = smooth(0.90, 0.98, 1 - np.abs(r - 0.5) * 2) * smooth(0.45, 0.65, w)
+        blob = smooth(0.67, 0.74, nz.fbm(q[..., 0] * 2.6 + 13, q[..., 1] * 2.6, q[..., 2] * 2.6, 4))
+        gold = mix((0.45, 0.32, 0.03), (0.90, 0.74, 0.18), depth)
+        c = mix(base, gold, np.clip(wisp * 0.8 + blob * 0.85, 0, 1))
+        clear = smooth(0.70, 0.80, nz.fbm(q[..., 0] * 1.6 + 30, q[..., 1] * 1.6, q[..., 2] * 1.6, 3))
+        return mix(c, (0.42, 0.46, 0.55), clear * 0.45)
+    return f
+
+
 NEW = {
     # id: شكل، مادة، لمعان، شفاف، فاصلة، ميل
     'amber_melon':   dict(shape='melon', mat=m_amber, gloss=1.0, trans=True, disc='same', tilt=0.0),
@@ -682,6 +700,7 @@ NEW = {
     'rainbow_wood':  dict(shape='sphere', mat=m_rainbow_wood, gloss=1.0, trans=False, disc='same', tilt=0.0),
     'faturan_apricot': dict(shape='sphere', mat=m_faturan_apricot, gloss=1.0, trans=False, disc='same', tilt=0.0),
     'yusr_inlay':    dict(shape='sphere', mat=m_yusr_inlay, gloss=1.0, trans=False, disc='same', tilt=0.0),
+    'blue_gold':     dict(shape='sphere', mat=m_blue_gold_resin, gloss=1.2, trans=False, disc='same', tilt=0.0),
 }
 
 
