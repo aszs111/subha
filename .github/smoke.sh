@@ -42,7 +42,7 @@ tap_text "حفظ العدد"; sleep 1.5; shot 02i_list
 tap_text "سُبْحَانَ اللهِ"; sleep 1.5; shot 02j_resumed
 adb shell input swipe 864 700 864 820 2500 &
 sleep 1.6; shot 03_mid_drag; wait; sleep 1
-for i in $(seq 1 14); do adb shell input swipe 864 600 864 1500 400; done
+for i in $(seq 1 20); do adb shell input swipe 864 600 864 1500 400; done
 sleep 1; shot 04_near_target
 for i in $(seq 1 6); do adb shell input swipe 864 600 864 1500 400; done
 sleep 2.5; shot 05_auto_next
@@ -94,7 +94,7 @@ adb shell input swipe 600 1930 260 1930 200; sleep 1.5; shot 15b_after_spin
 # أشكال الخرز الجديدة
 adb shell input tap 940 1300; sleep 2; shot 16_styles
 for i in 1 2 3 4; do adb shell input swipe 300 1300 900 1300 300; sleep 0.8; done; shot 17_styles_more
-for i in $(seq 1 14); do adb shell input swipe 300 1300 900 1300 300; sleep 0.6; done; shot 18_styles_end
+for i in $(seq 1 20); do adb shell input swipe 300 1300 900 1300 300; sleep 0.6; done; shot 18_styles_end
 adb shell input swipe 760 1300 760 1300 900; sleep 2; shot 19_after_long
 adb shell pidof $PKG || echo "APP DIED"
 adb logcat -d | grep -A20 "FATAL EXCEPTION" | head -40 > $OUT/crash.txt
