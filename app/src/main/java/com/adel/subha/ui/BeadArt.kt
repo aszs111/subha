@@ -61,6 +61,15 @@ val BEAD_STYLES = listOf(
     BeadStyle("faturan_apricot", "فاتوران مشمشي", Color(0xFFE8D8C8), Color(0xFFF59070), button = Color(0xFFD8502A)),
     BeadStyle("yusr_inlay", "يُسر مطعّم", Color(0xFF2A2A2A), Color(0xFFE8A030), button = Color(0xFF1A1A1A)),
     BeadStyle("blue_gold", "كحلي بدوّامات كهرمانية", Color(0xFF1E2A6A), Color(0xFFE8C040), button = Color(0xFF1A2470)),
+    BeadStyle("bk_coral", "بكلايت مرجاني", Color(0xFFE8B0A0), Color(0xFFFF9E86), button = Color(0xFFE8705A)),
+    BeadStyle("bk_sky", "بكلايت سماوي", Color(0xFFE05050), Color(0xFF7FC0F5), button = Color(0xFF3A8AD8)),
+    BeadStyle("bk_raspberry", "بكلايت وردي مُرخّم", Color(0xFFC8C8C8), Color(0xFFF27A90), button = Color(0xFFC8304A)),
+    BeadStyle("bk_apple", "بكلايت تفاحي", Color(0xFFC8C8C8), Color(0xFFC9D870), button = Color(0xFF7A8A30)),
+    BeadStyle("bk_chernobyl", "بكلايت تشرنوبل", Color(0xFF3A3A3A), Color(0xFFC8D4CC), button = Color(0xFF6A766E)),
+    BeadStyle("bk_multicolor", "بكلايت ملتي كلر", Color(0xFF7A1E1E), Color(0xFFF0C040), button = Color(0xFF7A2A1A)),
+    BeadStyle("bk_yellow", "بكلايت أصفر", Color(0xFFE8B020), Color(0xFFFFD84A), button = Color(0xFFE0A010)),
+    BeadStyle("bk_goldleaf", "بكلايت محشر بورق الذهب", Color(0xFFD9D9D9), Color(0xFFFFC44A), button = Color(0xFFC9801A)),
+    BeadStyle("bk_tortoise", "بكلايت سُلحفائي", Color(0xFF6A3A1A), Color(0xFFE0A050), button = Color(0xFF8A5020)),
 )
 
 fun beadStyle(id: String) = BEAD_STYLES.firstOrNull { it.id == id } ?: BEAD_STYLES.first()
@@ -109,6 +118,15 @@ private val RES = mapOf(
     "faturan_apricot" to intArrayOf(R.drawable.bead_faturan_apricot_0, R.drawable.bead_faturan_apricot_1, R.drawable.bead_faturan_apricot_2, R.drawable.disc_faturan_apricot, R.drawable.imam_faturan_apricot),
     "yusr_inlay" to intArrayOf(R.drawable.bead_yusr_inlay_0, R.drawable.bead_yusr_inlay_1, R.drawable.bead_yusr_inlay_2, R.drawable.disc_yusr_inlay, R.drawable.imam_yusr_inlay),
     "blue_gold" to intArrayOf(R.drawable.bead_blue_gold_0, R.drawable.bead_blue_gold_1, R.drawable.bead_blue_gold_2, R.drawable.disc_blue_gold, R.drawable.imam_blue_gold),
+    "bk_coral" to intArrayOf(R.drawable.bead_bk_coral_0, R.drawable.bead_bk_coral_1, R.drawable.bead_bk_coral_2, R.drawable.disc_bk_coral, R.drawable.imam_bk_coral),
+    "bk_sky" to intArrayOf(R.drawable.bead_bk_sky_0, R.drawable.bead_bk_sky_1, R.drawable.bead_bk_sky_2, R.drawable.disc_bk_sky, R.drawable.imam_bk_sky),
+    "bk_raspberry" to intArrayOf(R.drawable.bead_bk_raspberry_0, R.drawable.bead_bk_raspberry_1, R.drawable.bead_bk_raspberry_2, R.drawable.disc_bk_raspberry, R.drawable.imam_bk_raspberry),
+    "bk_apple" to intArrayOf(R.drawable.bead_bk_apple_0, R.drawable.bead_bk_apple_1, R.drawable.bead_bk_apple_2, R.drawable.disc_bk_apple, R.drawable.imam_bk_apple),
+    "bk_chernobyl" to intArrayOf(R.drawable.bead_bk_chernobyl_0, R.drawable.bead_bk_chernobyl_1, R.drawable.bead_bk_chernobyl_2, R.drawable.disc_bk_chernobyl, R.drawable.imam_bk_chernobyl),
+    "bk_multicolor" to intArrayOf(R.drawable.bead_bk_multicolor_0, R.drawable.bead_bk_multicolor_1, R.drawable.bead_bk_multicolor_2, R.drawable.disc_bk_multicolor, R.drawable.imam_bk_multicolor),
+    "bk_yellow" to intArrayOf(R.drawable.bead_bk_yellow_0, R.drawable.bead_bk_yellow_1, R.drawable.bead_bk_yellow_2, R.drawable.disc_bk_yellow, R.drawable.imam_bk_yellow),
+    "bk_goldleaf" to intArrayOf(R.drawable.bead_bk_goldleaf_0, R.drawable.bead_bk_goldleaf_1, R.drawable.bead_bk_goldleaf_2, R.drawable.disc_bk_goldleaf, R.drawable.imam_bk_goldleaf),
+    "bk_tortoise" to intArrayOf(R.drawable.bead_bk_tortoise_0, R.drawable.bead_bk_tortoise_1, R.drawable.bead_bk_tortoise_2, R.drawable.disc_bk_tortoise, R.drawable.imam_bk_tortoise),
 )
 
 class BeadArt(val style: BeadStyle, val beads: List<ImageBitmap>, val disc: ImageBitmap, val imam: ImageBitmap)

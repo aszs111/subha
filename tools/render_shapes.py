@@ -186,6 +186,7 @@ SHAPES = {
     'sphere': (sdf_sphere, 1.0),
     'barrel': (sdf_barrel, 1.0),
     'capped': (sdf_capped, 1.03),
+    'oval': (lambda p: sdf_fluted(p, ry=1.22, n=1, k=0.0), 1.24),
 }
 
 # ───────── تتبّع الأشعة ─────────
@@ -664,6 +665,89 @@ def m_blue_gold_resin(nz, seed):
     return f
 
 
+def _marble(nz, q, lo, hi, vein, freq=2.0, warp=5.0, vthr=(0.82, 0.97), amount=0.85):
+    w = nz.fbm(q[..., 0] * 1.3, q[..., 1] * 1.3, q[..., 2] * 1.3, 4)
+    c = mix(lo, hi, nz.fbm(q[..., 0] * 2.2 + 3, q[..., 1] * 2.2, q[..., 2] * 2.2, 3))
+    band = 0.5 + 0.5 * np.sin((q[..., 0] * freq + q[..., 1] * freq * 0.7 + w * warp) * np.pi)
+    return mix(c, vein, smooth(vthr[0], vthr[1], band) * amount)
+
+
+def m_bk_coral(nz, seed):
+    def f(p, n, var):
+        return _marble(nz, _q(p, seed, var), (1.0, 0.62, 0.52), (1.0, 0.80, 0.68), (1.0, 0.94, 0.84), freq=1.6, vthr=(0.70, 0.95))
+    return f
+
+
+def m_bk_sky(nz, seed):
+    def f(p, n, var):
+        return _marble(nz, _q(p, seed, var), (0.22, 0.55, 0.88), (0.45, 0.74, 0.97), (0.90, 0.95, 1.0), freq=2.4, vthr=(0.80, 0.97))
+    return f
+
+
+def m_bk_raspberry(nz, seed):
+    def f(p, n, var):
+        return _marble(nz, _q(p, seed, var), (0.80, 0.18, 0.30), (0.94, 0.36, 0.46), (0.98, 0.88, 0.88), freq=2.0, warp=6.0, vthr=(0.72, 0.95), amount=0.9)
+    return f
+
+
+def m_bk_apple(nz, seed):
+    def f(p, n, var):
+        q = _q(p, seed, var)
+        c = mix((0.50, 0.58, 0.22), (0.74, 0.80, 0.40), nz.fbm(q[..., 0] * 2.5, q[..., 1] * 2.5, q[..., 2] * 2.5, 4))
+        dark = smooth(0.66, 0.76, nz.fbm(q[..., 0] * 4 + 8, q[..., 1] * 4, q[..., 2] * 4, 3))
+        light = smooth(0.66, 0.78, nz.fbm(q[..., 0] * 3 + 2, q[..., 1] * 3, q[..., 2] * 3, 3))
+        c = mix(c, (0.32, 0.38, 0.12), dark * 0.7)
+        return mix(c, (0.88, 0.90, 0.62), light * 0.6)
+    return f
+
+
+def m_bk_chernobyl(nz, seed):
+    def f(p, n, var):
+        q = _q(p, seed, var)
+        c = _marble(nz, q, (0.52, 0.58, 0.54), (0.76, 0.81, 0.77), (0.95, 0.96, 0.93), freq=2.2, vthr=(0.65, 0.92), amount=0.8)
+        dk = smooth(0.70, 0.80, nz.fbm(q[..., 0] * 3 + 21, q[..., 1] * 3, q[..., 2] * 3, 3))
+        return mix(c, (0.25, 0.28, 0.30), dk * 0.7)
+    return f
+
+
+def m_bk_multicolor(nz, seed):
+    pal = np.array([(0.78, 0.12, 0.10), (0.95, 0.72, 0.10), (0.12, 0.25, 0.65), (0.15, 0.50, 0.25), (0.45, 0.24, 0.10), (0.92, 0.86, 0.72), (0.55, 0.15, 0.40)], np.float32)
+    def f(p, n, var):
+        q = _q(p, seed, var)
+        w = nz.fbm(q[..., 0] * 1.5, q[..., 1] * 1.5, q[..., 2] * 1.5, 3)
+        v = nz.fbm(q[..., 0] * 2.0 + w * 2, q[..., 1] * 2.0, q[..., 2] * 2.0, 3)
+        k = np.clip((v * 1.6 - 0.3) * len(pal), 0, len(pal) - 1).astype(int)
+        c = pal[k]
+        return c * (0.85 + 0.3 * nz.fbm(q[..., 0] * 9, q[..., 1] * 9, q[..., 2] * 9, 2))[..., None]
+    return f
+
+
+def m_bk_yellow(nz, seed):
+    def f(p, n, var):
+        q = _q(p, seed, var)
+        c = mix((0.96, 0.74, 0.06), (1.0, 0.86, 0.28), nz.fbm(q[..., 0] * 2, q[..., 1] * 2, q[..., 2] * 2, 3))
+        return mix(c, (1.0, 0.94, 0.62), smooth(0.68, 0.80, nz.fbm(q[..., 0] * 3 + 6, q[..., 1] * 3, q[..., 2] * 3, 3)) * 0.5)
+    return f
+
+
+def m_bk_goldleaf(nz, seed):
+    def f(p, n, var):
+        q = _q(p, seed, var)
+        t = rb.translucent((0.35, 0.14, 0.01), (0.82, 0.46, 0.06), (1.0, 0.78, 0.30), (p[..., 0] * 0.8, p[..., 1] * 0.8, p[..., 2]), p, nz, seed + var, clouds=0.3)
+        flake = smooth(0.70, 0.74, nz.fbm(q[..., 0] * 11, q[..., 1] * 11, q[..., 2] * 11, 3))
+        return mix(t, (1.0, 0.86, 0.40), flake)
+    return f
+
+
+def m_bk_tortoise(nz, seed):
+    def f(p, n, var):
+        q = _q(p, seed, var)
+        c = mix((0.55, 0.30, 0.09), (0.84, 0.55, 0.22), nz.fbm(q[..., 0] * 2.2, q[..., 1] * 2.2, q[..., 2] * 2.2, 4))
+        sp = smooth(0.62, 0.72, nz.fbm(q[..., 0] * 3.4 + 4, q[..., 1] * 3.4, q[..., 2] * 3.4, 4))
+        return mix(c, (0.16, 0.08, 0.03), sp * 0.85)
+    return f
+
+
 NEW = {
     # id: شكل، مادة، لمعان، شفاف، فاصلة، ميل
     'amber_melon':   dict(shape='melon', mat=m_amber, gloss=1.0, trans=True, disc='same', tilt=0.0),
@@ -701,6 +785,15 @@ NEW = {
     'faturan_apricot': dict(shape='sphere', mat=m_faturan_apricot, gloss=1.0, trans=False, disc='same', tilt=0.0),
     'yusr_inlay':    dict(shape='sphere', mat=m_yusr_inlay, gloss=1.0, trans=False, disc='same', tilt=0.0),
     'blue_gold':     dict(shape='sphere', mat=m_blue_gold_resin, gloss=1.2, trans=False, disc='same', tilt=0.0),
+    'bk_coral':      dict(shape='oval', mat=m_bk_coral, gloss=1.0, trans=False, disc='same', tilt=0.0),
+    'bk_sky':        dict(shape='barrel', mat=m_bk_sky, gloss=1.0, trans=False, disc='same', tilt=0.22),
+    'bk_raspberry':  dict(shape='sphere', mat=m_bk_raspberry, gloss=1.0, trans=False, disc='same', tilt=0.0),
+    'bk_apple':      dict(shape='sphere', mat=m_bk_apple, gloss=0.95, trans=False, disc='same', tilt=0.0),
+    'bk_chernobyl':  dict(shape='barrel', mat=m_bk_chernobyl, gloss=0.9, trans=False, disc='same', tilt=0.22),
+    'bk_multicolor': dict(shape='barrel', mat=m_bk_multicolor, gloss=1.0, trans=False, disc='gold', tilt=0.22),
+    'bk_yellow':     dict(shape='oval', mat=m_bk_yellow, gloss=1.0, trans=False, disc='same', tilt=0.0),
+    'bk_goldleaf':   dict(shape='barrel', mat=m_bk_goldleaf, gloss=1.1, trans=True, disc='gold', tilt=0.22),
+    'bk_tortoise':   dict(shape='sphere', mat=m_bk_tortoise, gloss=1.0, trans=False, disc='same', tilt=0.0),
 }
 
 
